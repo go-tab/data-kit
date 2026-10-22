@@ -1,4 +1,5 @@
 import React from 'react';
+import { Tooltip } from 'antd';
 import { useTranslation } from 'react-i18next';
 import {
     useDataSourceAppModal,
@@ -254,6 +255,36 @@ const SqlSourceEditorBody: React.FC<SqlSourceEditorProps & { mode: SqlSourceEdit
         editorState,
     });
 
+    // 标题取数据集的对外身份：名字 + apiRoute（深链 #source= 用的就是 apiRoute，
+    // 同一 section 内多个数据集靠它区分）。宿主传了 title 时仍以宿主为准。
+    const datasetTitle = React.useMemo(() => {
+        const datasetName = editorState.name?.trim();
+        const datasetRoute = editorState.apiRoute?.trim();
+        const heading = editorConfig?.title ?? (datasetName || datasetRoute);
+        if (!heading && !datasetRoute) {
+            return '';
+        }
+        return (
+            <>
+                {heading}
+                {datasetRoute && datasetRoute !== heading ? (
+                    <Tooltip placement="bottomLeft" title={datasetRoute}>
+                        <span
+                            style={{
+                                marginInlineStart: 8,
+                                fontSize: 12,
+                                fontWeight: 400,
+                                color: '#94a3b8',
+                            }}
+                        >
+                            {datasetRoute}
+                        </span>
+                    </Tooltip>
+                ) : null}
+            </>
+        );
+    }, [editorConfig?.title, editorState.apiRoute, editorState.name]);
+
     return (
         <SqlSourceEditorLayout
             activeSection={activeSection}
@@ -281,7 +312,7 @@ const SqlSourceEditorBody: React.FC<SqlSourceEditorProps & { mode: SqlSourceEdit
             results={results}
             saveLabel={isZh ? '保存' : 'Save'}
             saveShortcutHint={isZh ? `${saveShortcut} 保存` : `${saveShortcut} to save`}
-            title={editorConfig?.title ?? ''}
+            title={datasetTitle}
             width={editorConfig?.drawerWidth ?? SQL_EDITOR_DRAWER_DEFAULT_WIDTH}
             onOpenVersions={handleOpenVersions}
             overlayOwnChrome={versionsOpen}
