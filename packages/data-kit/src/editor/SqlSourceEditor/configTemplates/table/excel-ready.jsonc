@@ -1,0 +1,129 @@
+{
+  // 适合正式报表：多级表头 + 条件色 + 合计行高亮 + Excel 导出
+  "title": "正式报表模板",
+  "rowKeyField": "region_label",
+  "scrollY": 360,
+  "autoWrapText": true,
+  "widthMode": "standard",
+  "heightMode": "autoHeight",
+  "tableHeaderBgColor": "#0070c0",
+  "tableHeaderFontColor": "#ffffff",
+  "tableBodyBgColor": "#ffffff",
+  "tableDefaultRowHeight": 38,
+  "tableDefaultHeaderRowHeight": 40,
+  "columns": [
+    {
+      "key": "region_label",
+      "dataIndex": "region_label",
+      "title": "区域",
+      "width": 120,
+      "align": "left",
+      "visible": true,
+      "mergeCell": true
+    },
+    {
+      "key": "business_group",
+      "title": "经营规模",
+      "columns": [
+        {
+          "key": "order_amount",
+          "dataIndex": "order_amount",
+          "title": "订单额",
+          "width": 120,
+          "align": "right",
+          "formatter": "count",
+          "visible": true
+        },
+        {
+          "key": "shipment_amount",
+          "dataIndex": "shipment_amount",
+          "title": "发货额",
+          "width": 120,
+          "align": "right",
+          "formatter": "count",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "key": "quality_group",
+      "title": "履约与服务",
+      "columns": [
+        {
+          "key": "complaint_count",
+          "dataIndex": "complaint_count",
+          "title": "投诉数",
+          "width": 100,
+          "align": "right",
+          "formatter": "count",
+          "visible": true,
+          "cellStyleRules": [
+            {
+              "operator": "lte",
+              "value": 5,
+              "style": {
+                "color": "#15803d",
+                "fontWeight": 600
+              }
+            },
+            {
+              "operator": "gt",
+              "value": 5,
+              "style": {
+                "color": "#b91c1c",
+                "fontWeight": 600
+              }
+            }
+          ]
+        },
+        {
+          "key": "delivery_rate",
+          "dataIndex": "delivery_rate",
+          "title": "准交率",
+          "width": 100,
+          "align": "right",
+          "formatter": "percent",
+          "visible": true,
+          "cellStyleRules": [
+            {
+              "operator": "gte",
+              "value": 96,
+              "style": {
+                "color": "#15803d",
+                "fontWeight": 600
+              }
+            },
+            {
+              "operator": "lt",
+              "value": 96,
+              "style": {
+                "color": "#b91c1c",
+                "fontWeight": 600
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "rowStyleRules": [
+    {
+      "field": "region_label",
+      "operator": "eq",
+      "value": "合计",
+      "style": {
+        "bgColor": "#dbeafe",
+        "color": "#12344d",
+        "fontWeight": 700
+      }
+    }
+  ],
+  "customMerges": [],
+  "excel": {
+    "enabled": true,
+    "fileName": "正式报表",
+    "sheetName": "正式报表",
+    "buttonText": "导出 Excel",
+    "exportDisplayValues": true
+  }
+}

@@ -1,0 +1,8 @@
+{
+  // 注意：title 会覆盖 SQL 中的 indicator_title
+  "title": "采购合格率",
+  "titleField": "indicator_title",
+  "valueField": "indicator_value",
+  "baselineField": "indicator_baseline",
+  "compareField": "indicator_compare_value"
+}

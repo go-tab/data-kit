@@ -1,0 +1,13 @@
+{
+  // 只导出主键值，适合物料、供应商等编码型筛选
+  "titleField": "material_name",
+  "valueField": "material_code",
+  "defaultValue": "合计",
+  "exportFields": [
+    {
+      "field": "material_code",
+      "variableName": "material_code",
+      "enabled": true
+    }
+  ]
+}

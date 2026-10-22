@@ -1,0 +1,108 @@
+import type React from 'react';
+import type { SqlSourceKind } from '../../../core/sqlSource';
+import type { SqlEditorSnippetOption } from '../../SqlEditorTopControls/types';
+import type { SqlSourceSectionKey } from '../SectionTabs';
+
+// 主编辑区两种视图:模板(带 ${param} 占位,可编辑) / 可执行 SQL(参数已替换,只读)
+export type SqlEditorSqlViewMode = 'template' | 'executable';
+
+export interface SqlSourceEditorContentConfig {
+    controlKind?: string;
+    defaultConfigHint?: React.ReactNode;
+    kind: SqlSourceKind;
+    lockApiRoute?: boolean;
+    /** 与 SqlSourceEditorConfig.valueOrigin 同口径：'builtin-ui' 时导出面板显示实时值 */
+    valueOrigin?: 'sql' | 'builtin-ui';
+}
+
+export interface SqlSourceEditorContentState {
+    apiRoute: string;
+    cacheTimeMs?: number;
+    datasourceId?: number;
+    name: string;
+    compiledFromSql: string;
+    compiledSql: string;
+    compiling: boolean;
+    configError: string | null;
+    configText: string;
+    description: string;
+    eventError: string | null;
+    eventText: string;
+    handlePreview: () => Promise<void>;
+    isUsingGeneratedDefaultConfig: boolean;
+    mainTable: string;
+    setApiRoute: (value: string) => void;
+    setCacheTimeMs: (value: number | undefined) => void;
+    setConfigText: (value: string) => void;
+    setDatasourceId: (value: number | undefined) => void;
+    setDescription: (value: string) => void;
+    setEventText: (value: string) => void;
+    setMainTable: (value: string) => void;
+    setName: (value: string) => void;
+    setSql: (value: string) => void;
+    setSqlViewMode: (value: SqlEditorSqlViewMode) => void;
+    setTopicId: (value: number | null | undefined) => void;
+    sql: string;
+    sqlViewMode: SqlEditorSqlViewMode;
+    topicId?: number | null;
+    usedParamKeys: string[];
+    /** ===== 模拟参数 ⇄ 页面参数（DataTab 右侧面板） ===== */
+    /** 页面变量池参数（shared+local，只读展示口径的旧底座） */
+    boardOnlyParams: Record<string, any>;
+    /**
+     * 「页面参数」视图完整口径：页面变量池 + drawer 场景下宿主组件自持状态参数
+     * （筛选/选中行等自引用变量），按运行时同序合并（shared ← 宿主 ← local）。
+     */
+    pageParams: Record<string, any>;
+    /** 把 SQL 占位符缺失的键一键补进模拟参数 */
+    fillMissingMockParams: () => void;
+    /** SQL 引用但模拟参数未预设的键 */
+    missingMockKeys: string[];
+    paramSourceMode: 'mock' | 'page';
+    savedParams?: Record<string, any>;
+    setParamSourceMode: (value: 'mock' | 'page') => void;
+    setSavedParams: (value?: Record<string, any>) => void;
+}
+
+export interface SqlSourceEditorResultsState {
+    activeResultTab: 'table' | 'json' | 'info';
+    columnOrder: string[];
+    columns: any[];
+    datasourceId?: number;
+    executionTime?: number;
+    result: any;
+    runError?: string | null;
+    runErrorDetails?: string | null;
+    setActiveResultTab: (value: 'table' | 'json' | 'info') => void;
+}
+
+export interface RenderSqlSourceEditorContentArgs {
+    activeSection: SqlSourceSectionKey;
+    availableTopicOptions: Array<{ label: string; value: number }>;
+    datasources: Array<{ id: number; name: string }>;
+    editUnlocked: boolean;
+    editorConfig?: SqlSourceEditorContentConfig;
+    editorState: SqlSourceEditorContentState;
+    handleMainTableSelect: (value: string) => Promise<void>;
+    kind: SqlSourceKind;
+    kindLabel: string;
+    isZh: boolean;
+    mainTableOptions: SqlEditorSnippetOption[];
+    mode?: 'drawer' | 'page';
+    onBlockedEdit?: () => void;
+    /** 本数据源自己向外导出的变量名（如 dataTable.selected.row_data），参数参考列表中不展示，避免自引用误导 */
+    ownExportVariableNames?: string[];
+    /** 页面级依赖图检测到的循环依赖路径（如 ['A','B','A']），无环为 null */
+    dependencyCyclePath?: string[] | null;
+    resolvedParams: Record<string, any>;
+    routeHint: string;
+    routeOptions: SqlEditorSnippetOption[];
+    setHasSelection: (value: boolean) => void;
+    visible: boolean;
+    onRouteSelect: (value: string, option: SqlEditorSnippetOption) => void;
+}
+
+export interface RenderSqlSourceEditorResultsArgs {
+    activeSection: SqlSourceSectionKey;
+    editorState: SqlSourceEditorResultsState;
+}

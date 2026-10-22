@@ -1,0 +1,33 @@
+{
+  // 明细表最常用模板
+  "title": "",
+  "rowKeyField": "code",
+  "scrollY": 240,
+  "columns": [
+    {
+      "key": "code",
+      "dataIndex": "code",
+      "title": "供应商编码",
+      "width": 120,
+      "align": "left",
+      "visible": true
+    },
+    {
+      "key": "supplier_name",
+      "dataIndex": "supplier_name",
+      "title": "供应商名称",
+      "width": 180,
+      "align": "left",
+      "visible": true
+    }
+  ],
+  "exportFields": [
+    {
+      "field": "code",
+      // 导出变量名建议带数据集前缀（如数据路由末段 supplier_table），
+      // 同一页面多个表格导出同名变量会冲突（运行时先到先得，后注册方整组导出被拒绝）
+      "variableName": "supplier_table.selected_row_id",
+      "enabled": true
+    }
+  ]
+}

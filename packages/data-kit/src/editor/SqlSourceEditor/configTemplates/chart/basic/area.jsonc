@@ -1,0 +1,19 @@
+{
+  // 面积图本质上是折线图，只是增加 area 填充。
+  "allowSeriesTypeOverride": true,
+  "title": "月度合格率面积趋势",
+  "xField": "month_label",
+  "xAxisName": "月份",
+  "yAxisName": "合格率(%)",
+  "series": [
+    {
+      "field": "inspection_pass_rate",
+      "name": "整体合格率",
+      "type": "line",
+      "color": "#5b8ff9",
+      "smooth": true,
+      "area": true,
+      "areaOpacity": 0.18
+    }
+  ]
+}

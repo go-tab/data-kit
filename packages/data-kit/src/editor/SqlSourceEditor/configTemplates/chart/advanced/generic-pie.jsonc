@@ -1,0 +1,20 @@
+{
+  // 通用饼图模板：直接把 SQL 结果映射成 pie，不依赖自定义 buildOption。
+  "title": "质量问题构成",
+  "chartType": "pie",
+  "chartHeight": 300,
+  "nameField": "issue_type",
+  "valueField": "issue_count",
+  "seriesName": "问题构成",
+  "legend": {
+    "bottom": 0,
+    "type": "scroll"
+  },
+  "seriesOption": {
+    "radius": ["42%", "72%"],
+    "center": ["50%", "44%"],
+    "label": {
+      "formatter": "{b}\\n{d}%"
+    }
+  }
+}

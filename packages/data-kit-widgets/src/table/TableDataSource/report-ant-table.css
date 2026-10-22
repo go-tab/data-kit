@@ -1,0 +1,125 @@
+.report-ant-table .ant-table {
+    background: var(--report-table-body-bg, #ffffff);
+    color: var(--report-table-body-color, #1f2937);
+}
+
+.report-ant-table .ant-table-container {
+    border-radius: var(--report-table-radius, 5px);
+}
+
+.report-ant-table .ant-table-thead > tr > th {
+    background: var(--report-table-header-bg, #f5f7fb) !important;
+    color: var(--report-table-header-color, #111827) !important;
+    font-weight: var(--report-table-header-font-weight, 600);
+    font-size: var(--report-table-header-font-size, 14px);
+    border-bottom-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+.report-ant-table .ant-table-tbody > tr > td {
+    background: var(--report-table-body-bg, #ffffff);
+    color: var(--report-table-body-color, #1f2937);
+    font-size: var(--report-table-body-font-size, 14px);
+    border-bottom-color: rgba(15, 23, 42, 0.06) !important;
+}
+
+.report-ant-table .ant-table-tbody > tr:hover > td {
+    background: var(--report-table-hover-bg, #f0f7ff) !important;
+}
+
+.report-ant-table .ant-table-tbody > tr.report-ant-table-row--selected > td {
+    background: var(--report-table-selected-bg, #bfdbfe) !important;
+    color: var(--report-table-selected-color, #0f172a) !important;
+    font-weight: var(--report-table-selected-font-weight, 700);
+}
+
+.report-ant-table .ant-table-tbody > tr.report-ant-table-row--selected:hover > td {
+    background: var(--report-table-selected-bg, #bfdbfe) !important;
+}
+
+.report-ant-table .ant-table-tbody > tr.report-ant-table-row--selected > td:first-child {
+    box-shadow: inset 3px 0 0 #1677ff;
+}
+
+.report-ant-table .ant-empty-description {
+    color: #111827;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.report-table-filter-dropdown {
+    width: 260px;
+    padding: 8px;
+}
+
+.report-table-filter-dropdown__search {
+    width: 100%;
+}
+
+.report-table-filter-dropdown .ant-btn {
+    letter-spacing: 0;
+}
+
+.report-table-filter-dropdown__quick-actions {
+    display: flex;
+    margin-top: 8px;
+}
+
+.report-table-filter-dropdown__divider {
+    margin: 8px 0;
+}
+
+.report-table-filter-dropdown__options {
+    display: grid;
+    gap: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.report-table-filter-dropdown__options .ant-checkbox-wrapper {
+    min-width: 0;
+    margin-inline-start: 0;
+}
+
+.report-table-filter-dropdown__options .ant-checkbox-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.report-table-filter-dropdown__footer {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.report-table-card-extra,
+.report-table-tools {
+    align-items: center;
+}
+
+.report-table-tool-button {
+    align-items: center;
+    border-radius: 5px;
+    display: inline-flex;
+    height: 24px;
+    justify-content: center;
+    padding: 0;
+    width: 24px;
+}
+
+.report-table-tool-button:hover {
+    background: rgba(1, 143, 251, 0.1) !important;
+    color: #018ffb !important;
+}
+
+.report-table-fullscreen-modal .ant-modal-body {
+    padding: 12px;
+}
+
+.report-ant-table--fullscreen .ant-table-thead > tr > th {
+    line-height: 1.45;
+}
+
+.report-ant-table--fullscreen .ant-table-tbody > tr > td {
+    line-height: 1.55;
+}

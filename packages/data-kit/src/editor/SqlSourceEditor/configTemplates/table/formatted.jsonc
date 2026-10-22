@@ -1,0 +1,44 @@
+{
+  // 带有特殊数值格式化的表格模板（如百分比、千分位、红绿箭头等）
+  "title": "格式化表格示例",
+  "rowKeyField": "code",
+  "scrollY": 240,
+  "columns": [
+    {
+      "key": "inspected_qty",
+      "dataIndex": "inspected_qty",
+      "title": "检验数量",
+      "width": 120,
+      "align": "right",
+      "formatter": "count",              // 自动加千分位逗号
+      "visible": true
+    },
+    {
+      "key": "incoming_quality_pass_rate",
+      "dataIndex": "incoming_quality_pass_rate",
+      "title": "采购合格率",
+      "width": 120,
+      "align": "right",
+      "formatter": "percent",            // 自动加百分号 (%)
+      "visible": true
+    },
+    {
+      "key": "yoy_delta",
+      "dataIndex": "yoy_delta",
+      "title": "同比增减",
+      "width": 120,
+      "align": "right",
+      "formatter": "trendArrowPercent",  // 自动根据正负值变成 绿底向上箭头 / 红底向下箭头 + 百分号
+      "visible": true
+    },
+    {
+      "key": "delta_value",
+      "dataIndex": "delta_value",
+      "title": "数值增减",
+      "width": 120,
+      "align": "right",
+      "formatter": "trendArrow",         // 自动根据正负值变成 绿底向上箭头 / 红底向下箭头 + 数值
+      "visible": true
+    }
+  ]
+}

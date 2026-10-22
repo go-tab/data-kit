@@ -1,0 +1,18 @@
+{
+  // 同时导出显示文本和值，适合全局筛选
+  "titleField": "factory_label",
+  "valueField": "factory_code",
+  "defaultValue": "合计",
+  "exportFields": [
+    {
+      "field": "factory_label",
+      "variableName": "factory_label",
+      "enabled": true
+    },
+    {
+      "field": "factory_code",
+      "variableName": "factory_code",
+      "enabled": true
+    }
+  ]
+}

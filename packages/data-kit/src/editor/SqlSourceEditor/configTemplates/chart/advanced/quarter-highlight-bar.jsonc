@@ -1,0 +1,33 @@
+{
+  // 适合 QM1 这种“近 9 个季度 + 当前季度高亮”的趋势图。
+  "title": "近 9 个季度自产质量达成率",
+  "chartHeight": 292,
+  "chartType": "bar",
+  "xField": "quarter_label",
+  "valueField": "quality_rate",
+  "seriesName": "自产质量达成率",
+  "sortField": "quarter_sort",
+  "sortOrder": "asc",
+  "yAxisName": "达成率(%)",
+  "yAxis": {
+    "min": 94,
+    "max": 100,
+    "axisLabel": {
+      "formatter": "{value}%"
+    }
+  },
+  "highlight": {
+    "field": "quarter_key",
+    "paramField": "quarter_key",
+    "color": "#2453a6",
+    "defaultColor": "#b8ddd1",
+    "borderColor": "#16335d",
+    "borderWidth": 1
+  },
+  "seriesOption": {
+    "barWidth": 22,
+    "itemStyle": {
+      "borderRadius": [8, 8, 0, 0]
+    }
+  }
+}

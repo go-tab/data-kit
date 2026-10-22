@@ -1,0 +1,25 @@
+{
+  // 不写 series.type，沿用当前组件原本的 line / bar 类型。
+  "title": "月度采购合格率与批次合格率分析",
+  "chartHeight": 260,
+  "xField": "month_label",
+  "xAxisName": "月份",
+  "yAxisName": "合格率(%)",
+  "series": [
+    {
+      "field": "inspection_pass_rate",
+      "name": "整体合格率",
+      "color": "#5b8ff9"
+    },
+    {
+      "field": "incoming_quality_pass_rate",
+      "name": "采购合格率",
+      "color": "#5ad8a6"
+    },
+    {
+      "field": "product_pass_rate",
+      "name": "自产合格率",
+      "color": "#e8684a"
+    }
+  ]
+}

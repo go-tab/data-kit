@@ -1,0 +1,13 @@
+{
+  // 保持 title 为空时，继续使用 SQL 返回的 indicator_title
+  "title": "",
+  "titleField": "indicator_title",
+  "valueField": "indicator_value",
+  // 主数值字号，数字默认按 px 处理
+  "valueFontSize": 40,
+  // 单位字号，建议比主值小一档
+  "unitFontSize": 28,
+  "riskField": "indicator_risk_level",
+  "directionField": "indicator_direction",
+  "compareItemsField": "indicator_compare_items_json"
+}

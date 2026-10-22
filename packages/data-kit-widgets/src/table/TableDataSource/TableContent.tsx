@@ -1,0 +1,493 @@
+import React from 'react';
+import { Button, Card, Modal, Space, Spin, Table, Tooltip } from 'antd';
+import { DownloadOutlined, ExpandOutlined } from '@ant-design/icons';
+import { useTranslation } from 'react-i18next';
+import {
+    getPublicLoadErrorMessage,
+    SourceDescriptionHint,
+    useDataSourceAppMessage,
+    useRegisterDataSourceManagedParams,
+    type DataSourceAdapters,
+} from '@gobi/data-kit';
+import type { ColumnsType, TableProps } from 'antd/es/table';
+import { applyTableColumnConfig, resolveAntdTableRowStyle, triggerTableRowEvent } from './runtime';
+import { downloadTableAsXlsx } from './excelExport';
+import { buildTableRowExportPayload, resolveTableRowExportFields, resolveTableRowSharedExportFields } from './rowExport';
+import { resolveTableEmptyText } from '../emptyState';
+
+interface TableContentProps<Row extends Record<string, unknown>> {
+    adapters: DataSourceAdapters;
+    columns: ColumnsType<Row>;
+    datasourceId?: number;
+    hasConfiguredSource?: boolean;
+    loading: boolean;
+    loadError?: string | null;
+    pagination?: TableProps<Row>['pagination'];
+    params: Record<string, any>;
+    rows: Row[];
+    scroll: { x?: number | string; y?: number | string };
+    sourceDraft: { description?: string; meta?: { config?: any; event?: any } };
+    tableKey: string;
+}
+
+const toNumber = (value: unknown) => {
+    if (typeof value === 'number' && Number.isFinite(value)) {
+        return value;
+    }
+    if (typeof value === 'string') {
+        const parsed = Number(value);
+        return Number.isFinite(parsed) ? parsed : undefined;
+    }
+    return undefined;
+};
+
+export function TableContent<Row extends Record<string, unknown>>({
+    adapters,
+    columns,
+    datasourceId,
+    hasConfiguredSource,
+    loading,
+    loadError,
+    pagination,
+    params,
+    rows,
+    scroll,
+    sourceDraft,
+    tableKey,
+}: TableContentProps<Row>) {
+    const { t, i18n } = useTranslation();
+    const message = useDataSourceAppMessage();
+    const [fullscreenOpen, setFullscreenOpen] = React.useState(false);
+    const [currentDataRows, setCurrentDataRows] = React.useState<Row[]>(rows);
+    const [selectedRowKey, setSelectedRowKey] = React.useState<React.Key | undefined>();
+    const tableConfig = sourceDraft.meta?.config || {};
+    const antdTableConfig = (tableConfig as any).antdTable || {};
+    const excelConfig = (tableConfig as any).excel || {};
+    const fullscreenConfig = (tableConfig as any).fullscreen || {};
+    const excelEnabled = excelConfig.enabled === true;
+    const fullscreenEnabled = fullscreenConfig.enabled === true;
+    const publicLoadError = getPublicLoadErrorMessage(i18n.resolvedLanguage);
+    const hasResolvedSource = hasConfiguredSource ?? datasourceId !== undefined;
+    const resolvedEmptyText = resolveTableEmptyText({
+        emptyText: antdTableConfig.emptyText || tableConfig.emptyText,
+        hasConfiguredSource: hasResolvedSource,
+        noDataText: t('indicator.no_data'),
+        noDatasourceText: t('indicator.no_datasource'),
+    });
+    const hasDescription = Boolean(sourceDraft.description?.trim());
+    const hasTitle = Boolean(tableConfig.title);
+    const useFloatingDescriptionHint = hasDescription && !hasTitle;
+    const descriptionHintNode = hasDescription ? <SourceDescriptionHint description={sourceDraft.description} placement="topRight" /> : undefined;
+    const renderedColumns = React.useMemo(
+        () => applyTableColumnConfig(columns, tableConfig.columns, rows),
+        [columns, rows, tableConfig.columns],
+    );
+    const rowExportFields = React.useMemo(() => resolveTableRowExportFields(tableConfig), [tableConfig]);
+    const rowSharedExportFields = React.useMemo(() => resolveTableRowSharedExportFields(tableConfig), [tableConfig]);
+    const managedParamKeys = React.useMemo(
+        () =>
+            rowExportFields
+                .map((fieldConfig) => String(fieldConfig?.variableName || '').trim())
+                .filter(Boolean),
+        [rowExportFields],
+    );
+    const registeredParamOwnerKey = useRegisterDataSourceManagedParams(tableKey, managedParamKeys);
+    const autoSelectFirstRow = tableConfig.autoSelectFirstRow === true || tableConfig.defaultSelectedRow === 'first';
+    React.useEffect(() => {
+        setCurrentDataRows(rows);
+    }, [rows]);
+    const resolvedScrollX = React.useMemo(() => {
+        if (tableConfig.scrollX !== undefined) {
+            return tableConfig.scrollX;
+        }
+        const widthSum = renderedColumns.reduce((sum, column) => {
+            const width = typeof column.width === 'number' ? column.width : 0;
+            return sum + width;
+        }, 0);
+
+        return widthSum > 0 ? widthSum : scroll.x;
+    }, [renderedColumns, scroll.x, tableConfig.scrollX]);
+    const buildFallbackRowKey = React.useCallback(
+        (record: Record<string, unknown>) =>
+            JSON.stringify(record, (_key, value) => (typeof value === 'object' && value !== null ? value : value)),
+        [],
+    );
+    const resolveTableRowKey = React.useCallback(
+        (record: Record<string, unknown>) => {
+            const rowKeyField = tableConfig.rowKeyField;
+            return (
+                (rowKeyField && (record as Record<string, any>)?.[rowKeyField]) ||
+                (record as Record<string, any>)?.key ||
+                (record as Record<string, any>)?.id ||
+                `${tableKey}-${buildFallbackRowKey(record || {})}`
+            );
+        },
+        [buildFallbackRowKey, tableConfig.rowKeyField, tableKey],
+    );
+    const resolveRowClassName = React.useCallback(
+        (record: Record<string, unknown>) =>
+            selectedRowKey !== undefined && resolveTableRowKey(record || {}) === selectedRowKey
+                ? 'report-ant-table-row--selected'
+                : '',
+        [resolveTableRowKey, selectedRowKey],
+    );
+    const headerHeight = hasTitle ? 57 : 0;
+    const rowHeight = toNumber(tableConfig.tableRowHeight) ?? 39;
+    const minContentHeight = toNumber(tableConfig.minContentHeight ?? tableConfig.minHeight);
+    const maxContentHeight = toNumber(tableConfig.maxContentHeight ?? tableConfig.maxHeight);
+    const autoContentHeight = tableConfig.autoContentHeight !== false;
+    const estimatedContentHeight = rows.length > 0 ? rows.length * rowHeight + 8 : rowHeight + 8;
+    const boundedContentHeight = autoContentHeight
+        ? Math.max(
+              minContentHeight ?? 0,
+              Math.min(maxContentHeight ?? estimatedContentHeight, estimatedContentHeight),
+          )
+        : undefined;
+    const resolvedContentHeight = toNumber(tableConfig.contentHeight)
+        ?? boundedContentHeight
+        ?? toNumber(tableConfig.scrollY)
+        ?? toNumber(scroll.y);
+    const resolvedScroll = React.useMemo(
+        () =>
+            rows.length === 0
+                ? undefined
+                : { ...scroll, x: resolvedScrollX, y: resolvedContentHeight },
+        [resolvedContentHeight, resolvedScrollX, rows.length, scroll],
+    );
+    const syncRowSelection = React.useCallback(
+        (record: Record<string, unknown>, rowIndex?: number) => {
+            const exportPayload = buildTableRowExportPayload(record, rowIndex);
+            setSelectedRowKey(resolveTableRowKey(record || {}));
+            if (rowExportFields.length > 0 && registeredParamOwnerKey) {
+                adapters.boardRuntime.syncParamsByExportFields(rowExportFields, exportPayload, { ownerKey: registeredParamOwnerKey });
+            }
+            if (rowSharedExportFields.length > 0) {
+                adapters.boardRuntime.syncParamsByExportFields(rowSharedExportFields, exportPayload, { scope: 'shared' });
+            }
+        },
+        [adapters, registeredParamOwnerKey, resolveTableRowKey, rowExportFields, rowSharedExportFields],
+    );
+    React.useEffect(() => {
+        if (loading || rows.length > 0) {
+            return;
+        }
+
+        setSelectedRowKey(undefined);
+        if (rowExportFields.length > 0 && registeredParamOwnerKey) {
+            adapters.boardRuntime.syncParamsByExportFields(rowExportFields, undefined, {
+                ownerKey: registeredParamOwnerKey,
+                clearOnMissing: true,
+            });
+        }
+        if (rowSharedExportFields.length > 0) {
+            adapters.boardRuntime.syncParamsByExportFields(rowSharedExportFields, undefined, {
+                scope: 'shared',
+                clearOnMissing: true,
+            });
+        }
+    }, [adapters, loading, registeredParamOwnerKey, rowExportFields, rowSharedExportFields, rows.length]);
+    const handleRowClick = React.useCallback(
+        (record: Record<string, unknown>, rowIndex?: number) => {
+            syncRowSelection(record, rowIndex);
+            void triggerTableRowEvent(sourceDraft.meta?.event, record, params, adapters).catch((error) => {
+                console.error('Failed to execute table row event:', error);
+                message.error(String(error?.message || error));
+            });
+        },
+        [adapters, message, params, sourceDraft.meta?.event, syncRowSelection],
+    );
+    React.useEffect(() => {
+        if (!autoSelectFirstRow || loading || rows.length === 0) {
+            return;
+        }
+
+        const hasSelectedRow =
+            selectedRowKey !== undefined &&
+            rows.some((row) => resolveTableRowKey((row || {}) as Record<string, unknown>) === selectedRowKey);
+        if (hasSelectedRow) {
+            return;
+        }
+
+        syncRowSelection((rows[0] || {}) as Record<string, unknown>, 0);
+    }, [autoSelectFirstRow, loading, resolveTableRowKey, rows, selectedRowKey, syncRowSelection]);
+    const cardStyle = React.useMemo(
+        () => ({
+            position: useFloatingDescriptionHint ? 'relative' as const : undefined,
+            background: tableConfig.cardHeaderBgColor ?? undefined,
+            width: tableConfig.tableWidth ?? '100%',
+            maxWidth: tableConfig.maxWidth,
+            minWidth: tableConfig.minWidth,
+            borderRadius: tableConfig.borderRadius ?? tableConfig.cardBorderRadius ?? 5,
+            height: tableConfig.tableHeight,
+            minHeight: tableConfig.minTableHeight,
+            maxHeight: tableConfig.maxTableHeight,
+            marginLeft: tableConfig.tableAlign === 'right' ? 'auto' : tableConfig.tableAlign === 'center' ? 'auto' : 0,
+            marginRight: tableConfig.tableAlign === 'left' ? 'auto' : tableConfig.tableAlign === 'center' ? 'auto' : 0,
+        }),
+        [
+            tableConfig.maxTableHeight,
+            tableConfig.maxWidth,
+            tableConfig.minTableHeight,
+            tableConfig.minWidth,
+            tableConfig.borderRadius,
+            tableConfig.cardBorderRadius,
+            tableConfig.cardHeaderBgColor,
+            tableConfig.tableAlign,
+            tableConfig.tableHeight,
+            tableConfig.tableWidth,
+            useFloatingDescriptionHint,
+        ],
+    );
+    const cardStyles = React.useMemo(
+        () => ({
+            body: { padding: tableConfig.cardBodyPadding ?? 0 },
+            header: useFloatingDescriptionHint
+                ? {
+                      position: 'absolute' as const,
+                      top: 8,
+                      right: 8,
+                      zIndex: 2,
+                      minHeight: 0,
+                      padding: 0,
+                      borderBottom: 0,
+                      background: 'transparent',
+                  }
+                : {
+                      textAlign: tableConfig.cardTitleAlign ?? 'left',
+                      background: tableConfig.cardHeaderBgColor ?? undefined,
+                  },
+        }),
+        [tableConfig.cardBodyPadding, tableConfig.cardHeaderBgColor, tableConfig.cardTitleAlign, useFloatingDescriptionHint],
+    );
+    const selectedRowStyle = React.useMemo(
+        () => ({
+            ...(tableConfig.selectedRowStyle || {}),
+            ...(tableConfig.selectedRowStyleOverride || {}),
+        }),
+        [tableConfig.selectedRowStyle, tableConfig.selectedRowStyleOverride],
+    );
+    const tableHostStyle = React.useMemo<React.CSSProperties>(
+        () => ({
+            ['--report-table-header-bg' as string]: tableConfig.tableHeaderBgColor ?? '#f5f7fb',
+            ['--report-table-body-bg' as string]: tableConfig.tableBodyBgColor ?? '#ffffff',
+            ['--report-table-hover-bg' as string]: tableConfig.tableHoverBgColor ?? '#f0f7ff',
+            ['--report-table-header-color' as string]: tableConfig.tableHeaderFontColor ?? '#111827',
+            ['--report-table-body-color' as string]: tableConfig.tableFontColor ?? '#1f2937',
+            ['--report-table-header-font-size' as string]: `${tableConfig.tableHeaderFontSize ?? 14}px`,
+            ['--report-table-header-font-weight' as string]: String(tableConfig.tableHeaderFontWeight ?? 600),
+            ['--report-table-body-font-size' as string]: `${tableConfig.tableFontSize ?? 14}px`,
+            ['--report-table-radius' as string]: `${tableConfig.tableBorderRadius ?? tableConfig.borderRadius ?? 5}px`,
+            ['--report-table-selected-bg' as string]: selectedRowStyle.bgColor ?? '#bfdbfe',
+            ['--report-table-selected-color' as string]: selectedRowStyle.color ?? '#0f172a',
+            ['--report-table-selected-font-weight' as string]: String(selectedRowStyle.fontWeight ?? 700),
+        }),
+        [
+            tableConfig.borderRadius,
+            selectedRowStyle.bgColor,
+            selectedRowStyle.color,
+            selectedRowStyle.fontWeight,
+            tableConfig.tableBodyBgColor,
+            tableConfig.tableBorderRadius,
+            tableConfig.tableFontColor,
+            tableConfig.tableFontSize,
+            tableConfig.tableHeaderBgColor,
+            tableConfig.tableHeaderFontColor,
+            tableConfig.tableHeaderFontSize,
+            tableConfig.tableHeaderFontWeight,
+            tableConfig.tableHoverBgColor,
+        ],
+    );
+    const tableClassName = React.useMemo(
+        () => `report-ant-table ${tableConfig.tableHoverBgColor ? 'report-ant-table--custom-hover' : ''}`,
+        [tableConfig.tableHoverBgColor],
+    );
+    const fullscreenTableClassName = React.useMemo(
+        () => `${tableClassName} report-ant-table--fullscreen`,
+        [tableClassName],
+    );
+    const resolvedPagination = React.useMemo<TableProps<Row>['pagination']>(() => {
+        if (pagination !== undefined) {
+            return pagination;
+        }
+        return antdTableConfig.pagination ?? false;
+    }, [antdTableConfig.pagination, pagination]);
+    const handleTableChange: TableProps<Row>['onChange'] = React.useCallback(
+        (_pagination, _filters, _sorter, extra) => {
+            setCurrentDataRows((extra.currentDataSource as Row[]) || rows);
+        },
+        [rows],
+    );
+    const handleExportExcel = React.useCallback(() => {
+        const exportRows = currentDataRows;
+        if (exportRows.length === 0) {
+            message.warning(t('indicator.no_data'));
+            return;
+        }
+        try {
+            downloadTableAsXlsx({
+                columns,
+                configColumns: tableConfig.columns,
+                exportDisplayValues: excelConfig.exportDisplayValues !== false,
+                fileName: excelConfig.fileName || tableConfig.title || 'report',
+                rows: exportRows,
+                sheetName: excelConfig.sheetName || tableConfig.title || 'Sheet1',
+            });
+        } catch (error: any) {
+            console.error('Failed to export table excel:', error);
+            message.error(error?.message || 'Export failed');
+        }
+    }, [columns, currentDataRows, excelConfig.exportDisplayValues, excelConfig.fileName, excelConfig.sheetName, message, t, tableConfig.columns, tableConfig.title]);
+    const toolButtons = React.useMemo(() => {
+        if (!excelEnabled && !fullscreenEnabled) {
+            return null;
+        }
+        return (
+            <Space size={4} className="report-table-tools">
+                {excelEnabled ? (
+                    <Tooltip title={excelConfig.buttonText || '导出 Excel'}>
+                        <Button
+                            aria-label={excelConfig.buttonText || '导出 Excel'}
+                            className="report-table-tool-button"
+                            icon={<DownloadOutlined />}
+                            onClick={handleExportExcel}
+                            size="small"
+                            type="text"
+                        />
+                    </Tooltip>
+                ) : null}
+                {fullscreenEnabled ? (
+                    <Tooltip title={fullscreenConfig.buttonText || '放大查看'}>
+                        <Button
+                            aria-label={fullscreenConfig.buttonText || '放大查看'}
+                            className="report-table-tool-button"
+                            icon={<ExpandOutlined />}
+                            onClick={() => setFullscreenOpen(true)}
+                            size="small"
+                            type="text"
+                        />
+                    </Tooltip>
+                ) : null}
+            </Space>
+        );
+    }, [excelConfig.buttonText, excelEnabled, fullscreenConfig.buttonText, fullscreenEnabled, handleExportExcel]);
+    const cardExtra = React.useMemo(() => {
+        if (!descriptionHintNode && !toolButtons) {
+            return undefined;
+        }
+        return (
+            <Space size={6} className="report-table-card-extra">
+                {toolButtons}
+                {descriptionHintNode}
+            </Space>
+        );
+    }, [descriptionHintNode, toolButtons]);
+    const fullscreenScroll = React.useMemo(
+        () => ({
+            ...scroll,
+            x: resolvedScrollX,
+            y: fullscreenConfig.height ?? 'calc(100vh - 260px)',
+        }),
+        [fullscreenConfig.height, resolvedScrollX, scroll],
+    );
+    const fullscreenHostStyle = React.useMemo<React.CSSProperties>(
+        () => ({
+            ...tableHostStyle,
+            ['--report-table-body-font-size' as string]: `${fullscreenConfig.fontSize ?? 18}px`,
+            ['--report-table-header-font-size' as string]: `${fullscreenConfig.fontSize ?? 18}px`,
+        }),
+        [fullscreenConfig.fontSize, tableHostStyle],
+    );
+    const fullscreenRowHeight = toNumber(fullscreenConfig.rowHeight);
+
+    if (loadError) {
+        return (
+            <div
+                style={{
+                    padding: 12,
+                    minHeight: 220,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#cf1322',
+                    fontSize: 13,
+                    fontWeight: 500,
+                }}
+            >
+                {publicLoadError}
+            </div>
+        );
+    }
+
+    if (loading && rows.length === 0) {
+        return <div style={{ minHeight: 220, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Spin size="small" /></div>;
+    }
+
+    return (
+        <Card
+            size={tableConfig.cardSize ?? 'small'}
+            style={cardStyle}
+            title={hasTitle ? tableConfig.title : undefined}
+            extra={cardExtra}
+            styles={cardStyles}
+        >
+            <div style={tableHostStyle}>
+                <Table
+                    className={tableClassName}
+                    columns={renderedColumns}
+                    dataSource={rows}
+                    pagination={resolvedPagination}
+                    size={antdTableConfig.tableSize ?? tableConfig.tableSize ?? 'small'}
+                    loading={loading}
+                    tableLayout={antdTableConfig.tableLayout ?? tableConfig.tableLayout ?? 'fixed'}
+                    scroll={resolvedScroll}
+                    onChange={handleTableChange}
+                    rowKey={resolveTableRowKey}
+                    rowClassName={resolveRowClassName}
+                    onRow={(record: any, rowIndex) => ({
+                        onClick: () => {
+                            handleRowClick(record || {}, rowIndex);
+                        },
+                        style: resolveAntdTableRowStyle(record || {}, tableConfig),
+                    })}
+                    locale={{ emptyText: resolvedEmptyText }}
+                />
+            </div>
+            <Modal
+                centered
+                className="report-table-fullscreen-modal"
+                destroyOnHidden
+                footer={null}
+                onCancel={() => setFullscreenOpen(false)}
+                open={fullscreenOpen}
+                title={fullscreenConfig.title || tableConfig.title}
+                width={fullscreenConfig.width || '92vw'}
+            >
+                <div style={fullscreenHostStyle}>
+                    <Table
+                        className={fullscreenTableClassName}
+                        columns={renderedColumns}
+                        dataSource={rows}
+                        pagination={resolvedPagination}
+                        size={antdTableConfig.tableSize ?? tableConfig.tableSize ?? 'small'}
+                        loading={loading}
+                        tableLayout={antdTableConfig.tableLayout ?? tableConfig.tableLayout ?? 'fixed'}
+                        scroll={fullscreenScroll}
+                        onChange={handleTableChange}
+                        rowKey={resolveTableRowKey}
+                        rowClassName={resolveRowClassName}
+                        onRow={(record: any, rowIndex) => ({
+                            onClick: () => {
+                                handleRowClick(record || {}, rowIndex);
+                            },
+                            style: {
+                                ...resolveAntdTableRowStyle(record || {}, tableConfig),
+                                ...(fullscreenRowHeight ? { height: fullscreenRowHeight } : {}),
+                            },
+                        })}
+                        locale={{ emptyText: resolvedEmptyText }}
+                    />
+                </div>
+            </Modal>
+        </Card>
+    );
+}

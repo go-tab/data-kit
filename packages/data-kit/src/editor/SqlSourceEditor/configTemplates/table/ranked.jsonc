@@ -1,0 +1,37 @@
+{
+  // 适合排行榜或问题明细
+  "title": "质量问题排行",
+  "rowKeyField": "issue_id",
+  "scrollY": 320,
+  "columns": [
+    {
+      "key": "issue_id",
+      "dataIndex": "issue_id",
+      "title": "问题ID",
+      "visible": false
+    },
+    {
+      "key": "issue_name",
+      "dataIndex": "issue_name",
+      "title": "问题名称",
+      "width": 220,
+      "align": "left",
+      "visible": true
+    },
+    {
+      "key": "issue_count",
+      "dataIndex": "issue_count",
+      "title": "发生次数",
+      "width": 120,
+      "align": "right",
+      "visible": true
+    }
+  ],
+  "exportFields": [
+    {
+      "field": "issue_name",
+      "variableName": "selected_issue_name",
+      "enabled": true
+    }
+  ]
+}

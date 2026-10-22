@@ -1,0 +1,11 @@
+{
+  // 预警类指标卡常用模板
+  "title": "",
+  "titleField": "indicator_title",
+  "valueField": "indicator_value",
+  "baselineField": "indicator_baseline",
+  "compareField": "indicator_compare_value",
+  "riskField": "indicator_risk_level",
+  // directionField 决定比较值是升高变好还是降低变好
+  "directionField": "indicator_direction"
+}

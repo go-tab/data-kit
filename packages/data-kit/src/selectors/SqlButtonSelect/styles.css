@@ -1,0 +1,212 @@
+.sql-button-select {
+    --sql-button-select-bg: rgba(226, 232, 240, 0.72);
+    --sql-button-select-inset: inset 0 1px 2px rgba(15, 23, 42, 0.06), inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+    --sql-button-select-item-color: #64748b;
+    --sql-button-select-item-active-color: #0f172a;
+    --sql-button-select-thumb-bg: #ffffff;
+    --sql-button-select-thumb-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 20px rgba(15, 23, 42, 0.06);
+    --sql-button-select-focus-ring: rgba(14, 131, 122, 0.24);
+    --sql-button-select-item-height: 44px;
+    --sql-button-select-item-padding-inline: 18px;
+    --sql-button-select-item-font-size: 14px;
+    --sql-button-select-thumb-radius: 5px;
+    --sql-button-select-pill-radius: 5px;
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    background: var(--sql-button-select-bg);
+    border-radius: 5px;
+    padding: 4px;
+    box-shadow: var(--sql-button-select-inset);
+    border: none;
+    overflow: hidden;
+    user-select: none;
+}
+
+.sql-button-select--soft-minimal {
+    --sql-button-select-bg: rgba(226, 232, 240, 0.72);
+    --sql-button-select-item-color: #64748b;
+    --sql-button-select-item-active-color: #0f172a;
+    --sql-button-select-thumb-bg: #ffffff;
+    --sql-button-select-thumb-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 20px rgba(15, 23, 42, 0.06);
+}
+
+.sql-button-select--brand-primary {
+    --sql-button-select-bg: rgba(36, 83, 166, 0.1);
+    --sql-button-select-inset: inset 0 0 0 1px rgba(36, 83, 166, 0.12);
+    --sql-button-select-item-color: #2453a6;
+    --sql-button-select-item-active-color: #ffffff;
+    --sql-button-select-thumb-bg: linear-gradient(135deg, #2453a6 0%, #3b82f6 100%);
+    --sql-button-select-thumb-shadow: 0 8px 18px rgba(36, 83, 166, 0.26);
+}
+
+.sql-button-select--cyan-contrast {
+    --sql-button-select-bg: rgba(8, 145, 178, 0.12);
+    --sql-button-select-inset: inset 0 0 0 1px rgba(8, 145, 178, 0.14);
+    --sql-button-select-item-color: #0f766e;
+    --sql-button-select-item-active-color: #ffffff;
+    --sql-button-select-thumb-bg: linear-gradient(135deg, #0891b2 0%, #22d3ee 100%);
+    --sql-button-select-thumb-shadow: 0 8px 18px rgba(8, 145, 178, 0.24);
+}
+
+.sql-button-select--mint-primary {
+    --sql-button-select-bg: rgba(20, 184, 166, 0.14);
+    --sql-button-select-inset: inset 0 0 0 1px rgba(20, 184, 166, 0.16);
+    --sql-button-select-item-color: #0f766e;
+    --sql-button-select-item-active-color: #ffffff;
+    --sql-button-select-thumb-bg: linear-gradient(135deg, #14b8a6 0%, #35c4af 100%);
+    --sql-button-select-thumb-shadow: 0 8px 18px rgba(20, 184, 166, 0.26);
+}
+
+.sql-button-select--business-blue {
+    --sql-button-select-bg: var(--sql-button-select-business-blue-bg, var(--qm1-new-surface, rgba(1, 143, 251, 0.12)));
+    --sql-button-select-inset: inset 0 0 0 1px
+        var(--sql-button-select-business-blue-border, var(--qm1-new-border-soft, rgba(1, 143, 251, 0.18)));
+    --sql-button-select-item-color: var(--sql-button-select-business-blue-text, var(--qm1-new-text, #0a66b8));
+    --sql-button-select-item-active-color: var(--sql-button-select-business-blue-active-text, #ffffff);
+    --sql-button-select-thumb-bg: linear-gradient(
+        135deg,
+        var(--sql-button-select-business-blue-gradient-start, var(--qm1-new-accent, #018ffb)) 0%,
+        var(--sql-button-select-business-blue-gradient-end, var(--qm1-new-accent-hover, #35a8ff)) 100%
+    );
+    --sql-button-select-thumb-shadow: var(--sql-button-select-business-blue-shadow, 0 8px 18px rgba(1, 143, 251, 0.24));
+    --sql-button-select-focus-ring: var(--sql-button-select-business-blue-focus, rgba(1, 143, 251, 0.24));
+}
+
+.sql-button-select--slate-contrast {
+    --sql-button-select-bg: rgba(51, 65, 85, 0.12);
+    --sql-button-select-inset: inset 0 0 0 1px rgba(51, 65, 85, 0.16);
+    --sql-button-select-item-color: #334155;
+    --sql-button-select-item-active-color: #ffffff;
+    --sql-button-select-thumb-bg: linear-gradient(135deg, #334155 0%, #475569 100%);
+    --sql-button-select-thumb-shadow: 0 8px 18px rgba(15, 23, 42, 0.24);
+}
+
+.sql-button-select--layout-pill {
+    --sql-button-select-pill-bg: #f8fbff;
+    --sql-button-select-pill-border: rgba(148, 163, 184, 0.14);
+    --sql-button-select-pill-color: #64748b;
+    --sql-button-select-pill-active-bg: rgba(1, 143, 251, 0.1);
+    --sql-button-select-pill-active-border: rgba(1, 143, 251, 0.18);
+    --sql-button-select-pill-active-color: #0a66b8;
+    --sql-button-select-pill-active-shadow: 0 4px 10px rgba(1, 143, 251, 0.08);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+}
+
+.sql-button-select--layout-pill::before,
+.sql-button-select--layout-pill::after {
+    display: none;
+}
+
+.sql-button-select__item {
+    flex: 1 1 0;
+    height: var(--sql-button-select-item-height);
+    border: none;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0 var(--sql-button-select-item-padding-inline);
+    color: var(--sql-button-select-item-color);
+    font-size: var(--sql-button-select-item-font-size);
+    font-weight: 600;
+    cursor: pointer;
+    position: relative;
+    z-index: 2;
+    transition: color 0.22s ease;
+}
+
+.sql-button-select__item--pill {
+    flex: 0 0 auto;
+    height: 28px;
+    padding: 0 12px;
+    border: 1px solid var(--sql-button-select-pill-border);
+    border-radius: var(--sql-button-select-pill-radius);
+    background: var(--sql-button-select-pill-bg);
+    color: var(--sql-button-select-pill-color);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 26px;
+    box-shadow: none;
+}
+
+.sql-button-select__item.active {
+    color: var(--sql-button-select-item-active-color);
+}
+
+.sql-button-select__item--pill.active {
+    color: var(--sql-button-select-pill-active-color);
+    border-color: var(--sql-button-select-pill-active-border);
+    background: var(--sql-button-select-pill-active-bg);
+    box-shadow: var(--sql-button-select-pill-active-shadow);
+}
+
+.sql-button-select__item:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--sql-button-select-focus-ring);
+    border-radius: var(--sql-button-select-thumb-radius);
+}
+
+.sql-button-select__item--pill:focus-visible {
+    box-shadow:
+        inset 0 0 0 2px var(--sql-button-select-focus-ring),
+        var(--sql-button-select-pill-active-shadow);
+    border-radius: var(--sql-button-select-pill-radius);
+}
+
+.sql-button-select__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sql-button-select__thumb {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    height: calc(100% - 8px);
+    border-radius: var(--sql-button-select-thumb-radius);
+    background: var(--sql-button-select-thumb-bg);
+    box-shadow: var(--sql-button-select-thumb-shadow);
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 1;
+}
+
+.sql-button-select.is-loading {
+    opacity: 0.72;
+}
+
+.sql-button-select.is-error {
+    box-shadow:
+        inset 0 0 0 1px rgba(220, 38, 38, 0.24),
+        inset 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.sql-button-select__empty {
+    width: 100%;
+    min-height: var(--sql-button-select-item-height);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.sql-button-select--layout-pill .sql-button-select__empty {
+    min-height: 28px;
+    justify-content: flex-start;
+    padding: 0 12px;
+    border: 1px dashed rgba(148, 163, 184, 0.2);
+    border-radius: var(--sql-button-select-pill-radius);
+    background: #fbfdff;
+}

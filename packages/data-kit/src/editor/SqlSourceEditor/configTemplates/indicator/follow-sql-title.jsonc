@@ -1,0 +1,14 @@
+{
+  // 推荐：让 SQL 里的 indicator_title 决定卡片标题
+  "title": "",
+  "titleField": "indicator_title",
+  "valueField": "indicator_value",
+  // 可选：放大主值字号，数字按 px 处理
+  // "valueFontSize": 40,
+  // 可选：放大单位字号，常和 valueFontSize 搭配使用
+  // "unitFontSize": 28,
+  "baselineField": "indicator_baseline",
+  "compareField": "indicator_compare_value",
+  "riskField": "indicator_risk_level",
+  "directionField": "indicator_direction"
+}

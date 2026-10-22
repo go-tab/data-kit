@@ -1,0 +1,890 @@
+openapi: 3.0.3
+info:
+  title: Gobi Data Kit Adapter API
+  version: 0.1.0
+  description: |
+    HTTP contract expected by @gobi/data-kit host service adapters.
+
+    The UI package does not call these endpoints directly. A host application
+    should implement DataSourceServicesAdapter functions and may use this API
+    shape behind those functions. HTTP responses use a standard envelope:
+    { code, message, data, meta }. Adapter functions should usually return the
+    unwrapped data field to @gobi/data-kit.
+servers:
+  - url: /go-table1/v2/api
+    description: Default Go-Table1 backend prefix
+security:
+  - bearerAuth: []
+tags:
+  - name: DataSources
+  - name: Topics
+  - name: SQLSnippets
+  - name: Query
+  - name: RouteData
+paths:
+  /datasources:
+    get:
+      tags: [DataSources]
+      operationId: listDatasources
+      summary: List available data sources
+      description: Used by DataSourceServicesAdapter.listDatasources.
+      responses:
+        "200":
+          description: Data source list.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataSourceListEnvelope"
+    post:
+      tags: [DataSources]
+      operationId: createDatasource
+      summary: Create a data source
+      description: Not required by @gobi/data-kit, but used by the full admin UI.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DataSourceInput"
+      responses:
+        "200":
+          description: Created data source.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataSourceEnvelope"
+  /datasources/{id}:
+    put:
+      tags: [DataSources]
+      operationId: updateDatasource
+      summary: Update a data source
+      description: Not required by @gobi/data-kit, but used by the full admin UI.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DataSourceInput"
+      responses:
+        "200":
+          description: Update result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkEnvelope"
+    delete:
+      tags: [DataSources]
+      operationId: deleteDatasource
+      summary: Delete a data source
+      description: Not required by @gobi/data-kit, but used by the full admin UI.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Delete result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkEnvelope"
+  /datasources/test:
+    post:
+      tags: [DataSources]
+      operationId: testDatasource
+      summary: Test a data source connection
+      description: Not required by @gobi/data-kit, but useful for host admin screens.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: "#/components/schemas/DataSourceInput"
+                - type: object
+                  required: [id]
+                  properties:
+                    id:
+                      type: integer
+                      format: int64
+      responses:
+        "200":
+          description: Test result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkEnvelope"
+  /topics:
+    get:
+      tags: [Topics]
+      operationId: listTopics
+      summary: List SQL topics
+      description: Used by DataSourceServicesAdapter.listTopics.
+      responses:
+        "200":
+          description: Topic list.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TopicListEnvelope"
+    post:
+      tags: [Topics]
+      operationId: createTopic
+      summary: Create a topic
+      description: Not required by @gobi/data-kit, but used by the full admin UI.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TopicInput"
+      responses:
+        "200":
+          description: Created topic.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TopicEnvelope"
+  /topics/{id}:
+    put:
+      tags: [Topics]
+      operationId: updateTopic
+      summary: Update a topic
+      description: Not required by @gobi/data-kit, but used by the full admin UI.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TopicInput"
+      responses:
+        "200":
+          description: Update result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkEnvelope"
+    delete:
+      tags: [Topics]
+      operationId: deleteTopic
+      summary: Delete a topic
+      description: Not required by @gobi/data-kit, but used by the full admin UI.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Delete result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkEnvelope"
+  /sqls:
+    get:
+      tags: [SQLSnippets]
+      operationId: listSQLSummaries
+      summary: List SQL snippets
+      description: |
+        Used by DataSourceServicesAdapter.listSQLSummaries when summary=1.
+        Full list responses are supported by the backend but not required by
+        the data-kit adapter.
+      parameters:
+        - name: summary
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["1"]
+          description: When set to 1, return SQLSnippetSummary records without sql_text.
+      responses:
+        "200":
+          description: SQL snippet list.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/SQLSnippetSummaryListEnvelope"
+                  - $ref: "#/components/schemas/SQLSnippetListEnvelope"
+    post:
+      tags: [SQLSnippets]
+      operationId: createSQL
+      summary: Create a SQL snippet
+      description: Used by DataSourceServicesAdapter.createSQL.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SQLSnippetUpsert"
+      responses:
+        "200":
+          description: Created SQL snippet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SQLSnippetEnvelope"
+  /sqls/{id}:
+    get:
+      tags: [SQLSnippets]
+      operationId: getSQL
+      summary: Get a SQL snippet by id
+      description: Used by DataSourceServicesAdapter.getSQL.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: SQL snippet detail.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SQLSnippetEnvelope"
+    put:
+      tags: [SQLSnippets]
+      operationId: updateSQL
+      summary: Update a SQL snippet
+      description: Used by DataSourceServicesAdapter.updateSQL.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SQLSnippetUpsert"
+      responses:
+        "200":
+          description: Update result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdEnvelope"
+  /sqls/lookup:
+    get:
+      tags: [SQLSnippets]
+      operationId: lookupSQLByRoute
+      summary: Lookup a SQL snippet by route
+      description: Used by DataSourceServicesAdapter.lookupSQLByRoute.
+      parameters:
+        - $ref: "#/components/parameters/RouteQuery"
+      responses:
+        "200":
+          description: SQL snippet detail.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SQLSnippetEnvelope"
+        "404":
+          description: Route not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /sqls/public-lookup:
+    get:
+      tags: [SQLSnippets]
+      operationId: lookupPublicSQLByRoute
+      summary: Lookup public route metadata
+      description: |
+        Used by DataSourceServicesAdapter.lookupPublicSQLByRoute in view mode.
+        The response intentionally omits sql_text and datasource_id.
+      parameters:
+        - $ref: "#/components/parameters/RouteQuery"
+      responses:
+        "200":
+          description: Public SQL snippet metadata.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicSQLSnippetEnvelope"
+  /query/preview:
+    post:
+      tags: [Query]
+      operationId: previewSQL
+      summary: Render SQL with parameters
+      description: Used by DataSourceServicesAdapter.previewSQL.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QueryRequest"
+      responses:
+        "200":
+          description: Rendered SQL.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreviewSQLEnvelope"
+  /query:
+    post:
+      tags: [Query]
+      operationId: runQuery
+      summary: Execute SQL
+      description: |
+        Used by DataSourceServicesAdapter.runQuery. If include_meta is true,
+        data is QueryResult. Otherwise data is an array of row objects.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QueryRequest"
+      responses:
+        "200":
+          description: Query result.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/QueryRowsEnvelope"
+                  - $ref: "#/components/schemas/QueryResultEnvelope"
+  /data/{route}:
+    get:
+      tags: [RouteData]
+      operationId: runQueryByRouteGet
+      summary: Execute a route-bound SQL snippet with query params
+      description: |
+        Used by route-bound read-only dashboards. The route value may contain
+        slashes in the Go backend implementation, for example
+        /data/boards/quality/q1/factory-list.
+      parameters:
+        - $ref: "#/components/parameters/RoutePath"
+      responses:
+        "200":
+          description: Route query result.
+          headers:
+            X-SQL-Route-Requested:
+              schema:
+                type: string
+            X-SQL-Route-Resolved:
+              schema:
+                type: string
+            X-SQL-Route-Fallback:
+              schema:
+                type: string
+                enum: ["0", "1"]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryRowsEnvelope"
+    post:
+      tags: [RouteData]
+      operationId: runQueryByRoute
+      summary: Execute a route-bound SQL snippet
+      description: Used by DataSourceServicesAdapter.runQueryByRoute.
+      parameters:
+        - $ref: "#/components/parameters/RoutePath"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RouteQueryRequest"
+      responses:
+        "200":
+          description: Route query result.
+          headers:
+            X-SQL-Route-Requested:
+              schema:
+                type: string
+            X-SQL-Route-Resolved:
+              schema:
+                type: string
+            X-SQL-Route-Fallback:
+              schema:
+                type: string
+                enum: ["0", "1"]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryRowsEnvelope"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    RouteQuery:
+      name: route
+      in: query
+      required: true
+      schema:
+        type: string
+      example: boards/quality/q1/factory-list
+    RoutePath:
+      name: route
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Route key. Backends may support slash-containing route tails.
+      example: boards/quality/q1/factory-list
+  schemas:
+    EnvelopeBase:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          oneOf:
+            - type: integer
+              example: 0
+            - type: string
+              example: ok
+        message:
+          type: string
+          example: ok
+        meta:
+          type: object
+          additionalProperties: true
+    ErrorEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          required: [data]
+          properties:
+            code:
+              type: string
+              example: QUERY_ERROR
+            message:
+              type: string
+            data:
+              nullable: true
+            meta:
+              type: object
+              additionalProperties: true
+    OkEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                  example: true
+    IdEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: object
+              properties:
+                id:
+                  type: integer
+                  format: int64
+    DataSource:
+      type: object
+      required: [id, name, type]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        type:
+          type: string
+          enum: [mysql, postgres, sqlserver, sqlite, dameng]
+        description:
+          type: string
+        host:
+          type: string
+        port:
+          type: string
+        username:
+          type: string
+        password:
+          type: string
+          writeOnly: true
+        database:
+          type: string
+        active:
+          type: integer
+          example: 1
+        created_at:
+          type: string
+          format: date-time
+    DataSourceInput:
+      type: object
+      required: [name, type]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [mysql, postgres, sqlserver, sqlite, dameng]
+        description:
+          type: string
+        host:
+          type: string
+          description: Hostname, IP, or local file path for sqlite.
+        port:
+          type: string
+        username:
+          type: string
+        password:
+          type: string
+        database:
+          type: string
+          description: Database name or file path, depending on datasource type.
+        active:
+          type: integer
+          default: 1
+    Topic:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        active:
+          type: integer
+          example: 1
+        created_at:
+          type: string
+          format: date-time
+    TopicInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        active:
+          type: integer
+          default: 1
+    SQLSnippetSummary:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        datasource_id:
+          type: integer
+          format: int64
+          nullable: true
+        topic_id:
+          type: integer
+          format: int64
+          nullable: true
+        main_table:
+          type: string
+        binding_key:
+          type: string
+        description:
+          type: string
+        api_route:
+          type: string
+    SQLSnippet:
+      allOf:
+        - $ref: "#/components/schemas/SQLSnippetSummary"
+        - type: object
+          properties:
+            sql_text:
+              type: string
+            params:
+              $ref: "#/components/schemas/JSONValue"
+            meta:
+              $ref: "#/components/schemas/JSONValue"
+            config_text:
+              type: string
+              description: Optional raw JSON5 config text.
+            refresh_interval:
+              type: integer
+              description: Seconds. Values <= 0 mean no auto refresh.
+            active:
+              type: integer
+            update_time:
+              type: string
+              format: date-time
+            sql_parse_time:
+              type: string
+              format: date-time
+            created_at:
+              type: string
+              format: date-time
+    PublicSQLSnippet:
+      type: object
+      required: [id, name]
+      description: Public route metadata without sql_text or datasource_id.
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        topic_id:
+          type: integer
+          format: int64
+          nullable: true
+        main_table:
+          type: string
+        binding_key:
+          type: string
+        description:
+          type: string
+        api_route:
+          type: string
+        refresh_interval:
+          type: integer
+        params:
+          $ref: "#/components/schemas/JSONValue"
+        meta:
+          $ref: "#/components/schemas/JSONValue"
+        config_text:
+          type: string
+    SQLSnippetUpsert:
+      type: object
+      required: [name, datasource_id, api_route, sql_text]
+      properties:
+        name:
+          type: string
+        datasource_id:
+          type: integer
+          format: int64
+        topic_id:
+          type: integer
+          format: int64
+          nullable: true
+        main_table:
+          type: string
+        binding_key:
+          type: string
+        description:
+          type: string
+        api_route:
+          type: string
+        sql_text:
+          type: string
+        params:
+          type: object
+          additionalProperties: true
+        meta:
+          type: object
+          additionalProperties: true
+        config_text:
+          type: string
+        refresh_interval:
+          type: integer
+          default: -1
+    QueryConnection:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [mysql, postgres, sqlserver, sqlite, dameng]
+        host:
+          type: string
+        port:
+          type: string
+        user:
+          type: string
+        password:
+          type: string
+        database:
+          type: string
+    QueryRequest:
+      type: object
+      required: [sql]
+      properties:
+        sql:
+          type: string
+        args:
+          type: array
+          items:
+            $ref: "#/components/schemas/JSONValue"
+        para:
+          type: object
+          additionalProperties: true
+          description: Values for ${para.name} placeholders in sql.
+        datasource_id:
+          type: integer
+          format: int64
+        history_id:
+          type: integer
+          format: int64
+        api_route:
+          type: string
+        conn:
+          $ref: "#/components/schemas/QueryConnection"
+        include_meta:
+          type: boolean
+          default: false
+        force_refresh:
+          type: boolean
+          default: false
+    RouteQueryRequest:
+      type: object
+      properties:
+        para:
+          type: object
+          additionalProperties: true
+        args:
+          type: array
+          items:
+            $ref: "#/components/schemas/JSONValue"
+        force_refresh:
+          type: boolean
+          default: false
+    PreviewSQL:
+      type: object
+      required: [sql]
+      properties:
+        sql:
+          type: string
+    QueryRow:
+      type: object
+      additionalProperties: true
+    QueryResult:
+      type: object
+      required: [columns, rows]
+      properties:
+        columns:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/QueryRow"
+    RouteLookupMeta:
+      type: object
+      properties:
+        requested_route:
+          type: string
+        resolved_route:
+          type: string
+        fallback_used:
+          type: boolean
+    JSONValue:
+      nullable: true
+      oneOf:
+        - type: object
+          additionalProperties: true
+        - type: array
+          items: {}
+        - type: string
+        - type: number
+        - type: integer
+        - type: boolean
+    DataSourceEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: "#/components/schemas/DataSource"
+    DataSourceListEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: "#/components/schemas/DataSource"
+    TopicEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: "#/components/schemas/Topic"
+    TopicListEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: "#/components/schemas/Topic"
+    SQLSnippetEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: "#/components/schemas/SQLSnippet"
+    PublicSQLSnippetEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: "#/components/schemas/PublicSQLSnippet"
+            meta:
+              $ref: "#/components/schemas/RouteLookupMeta"
+    SQLSnippetListEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: "#/components/schemas/SQLSnippet"
+    SQLSnippetSummaryListEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: "#/components/schemas/SQLSnippetSummary"
+    PreviewSQLEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: "#/components/schemas/PreviewSQL"
+    QueryRowsEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: "#/components/schemas/QueryRow"
+            meta:
+              oneOf:
+                - $ref: "#/components/schemas/RouteLookupMeta"
+                - type: object
+                  additionalProperties: true
+    QueryResultEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: "#/components/schemas/QueryResult"

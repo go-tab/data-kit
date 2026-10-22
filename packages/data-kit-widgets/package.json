@@ -1,0 +1,72 @@
+{
+    "name":  "@gobi/data-kit-widgets",
+    "version":  "0.1.11",
+    "description":  "Reusable SQL data-source widgets built on @gobi/data-kit",
+    "type":  "module",
+    "sideEffects":  [
+                        "**/*.css"
+                    ],
+    "main":  "./dist/index.js",
+    "module":  "./dist/index.js",
+    "types":  "./dist/index.d.ts",
+    "files":  [
+                  "dist",
+                  "README.md"
+              ],
+    "exports":  {
+                    ".":  {
+                              "types":  "./dist/index.d.ts",
+                              "import":  "./dist/index.js"
+                          },
+                    "./controls":  {
+                                       "types":  "./dist/controls.d.ts",
+                                       "import":  "./dist/controls.js"
+                                   },
+                    "./table":  {
+                                    "types":  "./dist/table.d.ts",
+                                    "import":  "./dist/table.js"
+                                },
+                    "./style.css":  {
+                                        "default":  "./dist/style.css"
+                                }
+                },
+    "scripts":  {
+                    "build":  "vite build \u0026\u0026 tsc -p tsconfig.build.json",
+                    "check":  "pnpm run build",
+                    "pack:local":  "pnpm pack --pack-destination output",
+                    "prepack":  "pnpm run build"
+                },
+    "publishConfig":  {
+                          "access":  "public"
+                      },
+    "dependencies":  {
+                         "@gobi/data-kit":  "workspace:*"
+                     },
+    "peerDependencies":  {
+                             "@ant-design/icons":  "^6.3.4",
+                             "@monaco-editor/react":  "^4.7.0",
+                             "@tanstack/react-query":  "^5.104.5",
+                             "@visactor/vtable":  "^1.26.0",
+                             "antd":  "^6.6.7",
+                             "i18next":  "^26.5.3",
+                             "monaco-editor":  "^0.57.0",
+                             "react":  "^19.3.1",
+                             "react-dom":  "^19.3.1",
+                             "react-i18next":  "^17.1.0"
+                         },
+    "peerDependenciesMeta":  {
+                                 "@monaco-editor/react":  {
+                                                              "optional":  true
+                                                          },
+                                 "monaco-editor":  {
+                                                       "optional":  true
+                                                   }
+                             },
+    "devDependencies":  {
+                            "@types/node":  "^26.6.5",
+                            "@types/react":  "^19.3.0",
+                            "@types/react-dom":  "^19.3.0",
+                            "typescript":  "~6.0.3",
+                            "vite":  "^8.3.4"
+                        }
+}

@@ -1,0 +1,196 @@
+/**
+ * 核心配置数据结构：定义了组件（图表、表格、指标等）的外观和行为配置。
+ */
+
+import type { SqlSourceAlign, SqlSourceSortOrder } from './base';
+import type {
+    SqlSourceChartAggregateMethod,
+    SqlSourceChartAxisConfig,
+    SqlSourceChartHeaderPosition,
+    SqlSourceChartHighlightConfig,
+    SqlSourceChartLegendPlacement,
+    SqlSourceChartOrientation,
+    SqlSourceChartSelectorConfig,
+    SqlSourceChartSeriesConfig,
+    SqlSourceChartType,
+} from './chart';
+import type { SqlSourceExportFieldConfig, SqlSourceTableExportConfig } from './export';
+import type {
+    SqlSourceColumnConfig,
+    SqlSourceColumnSelectedStyle,
+    SqlSourceTableExcelConfig,
+    SqlSourceTableFullscreenConfig,
+    SqlSourceTableRowStyleRule,
+} from './table';
+
+export interface SqlSourceAntdTableConfig {
+    emptyText?: string;
+    tableLayout?: 'auto' | 'fixed';
+    tableSize?: 'small' | 'middle' | 'large';
+    pagination?:
+        | false
+        | {
+              pageSize?: number;
+              hideOnSinglePage?: boolean;
+              showSizeChanger?: boolean;
+          };
+}
+
+export interface SqlSourceVTableConfig {
+    emptyText?: string;
+    widthMode?: 'standard' | 'adaptive';
+    heightMode?: 'standard' | 'autoHeight';
+    frozenColCount?: number;
+    frozenRowCount?: number;
+    rightFrozenColCount?: number;
+    bottomFrozenRowCount?: number;
+    customMerges?: Array<Record<string, any>>;
+    pagination?:
+        | false
+        | {
+              enabled?: boolean;
+              pageSize?: number;
+              defaultPageSize?: number;
+              pageSizeOptions?: Array<number | string>;
+              showSizeChanger?: boolean;
+              showQuickJumper?: boolean;
+              hideOnSinglePage?: boolean;
+              size?: 'default' | 'small';
+              autoFitHeight?: boolean;
+              minTableHeight?: number;
+              maxTableHeight?: number;
+              tableHeightPadding?: number;
+              controlsHeight?: number;
+          };
+}
+
+export interface SqlSourceConfigData {
+    title?: string;
+    titleParamFields?: string[];
+    titleParamSeparator?: string;
+    titleField?: string;
+    valueField?: string;
+    indicatorLayout?: 'percent' | 'numeric';
+    indicatorContentAlign?: 'top' | 'bottom';
+    valueFontSize?: number | string;
+    unitFontSize?: number | string;
+    compareItemsField?: string;
+    compareItemsShape?: {
+        label?: string;
+        value?: string;
+        rate?: string;
+    };
+    compareItemsLayout?: {
+        labelWidth?: number | string;
+        valueWidth?: number | string;
+        rateWidth?: number | string;
+        labelAlign?: SqlSourceAlign;
+        valueAlign?: SqlSourceAlign;
+        rateAlign?: SqlSourceAlign;
+        rowGap?: number | string;
+        columnGap?: number | string;
+        showRateArrow?: boolean;
+    };
+    defaultValue?: string | number | boolean;
+    paramAliases?: Record<string, string>;
+    paramDefaults?: Record<string, any>;
+    autoSelectFirstRow?: boolean;
+    defaultSelectedRow?: false | 'first';
+    exportFields?: SqlSourceExportFieldConfig[];
+    sharedExportFields?: SqlSourceExportFieldConfig[];
+    instanceKey?: string;
+    exportConfig?: SqlSourceTableExportConfig;
+    exportCellFieldVariableName?: string;
+    exportCellValueVariableName?: string;
+    exportCellRowVariableName?: string;
+    exportCellColVariableName?: string;
+    exportCellRowDataVariableName?: string;
+    baselineField?: string;
+    compareField?: string;
+    riskField?: string;
+    directionField?: string;
+    chartHeight?: number;
+    chartWidth?: number | string;
+    showChartTitle?: boolean;
+    showExpandButton?: boolean;
+    expandTitle?: string;
+    expandedChartHeight?: number | string;
+    downloadImage?: boolean;
+    enableImageDownload?: boolean;
+    imageFileName?: string;
+    chartHeaderPosition?: SqlSourceChartHeaderPosition;
+    chartHeaderWidth?: number | string;
+    legendPlacement?: SqlSourceChartLegendPlacement;
+    chartType?: SqlSourceChartType;
+    chartOrientation?: SqlSourceChartOrientation;
+    xField?: string;
+    nameField?: string;
+    groupByField?: string;
+    aggregateField?: string;
+    aggregateMethod?: SqlSourceChartAggregateMethod;
+    limit?: number;
+    seriesName?: string;
+    sortField?: string;
+    sortOrder?: SqlSourceSortOrder;
+    xAxisName?: string;
+    yAxisName?: string;
+    highlight?: SqlSourceChartHighlightConfig;
+    selector?: SqlSourceChartSelectorConfig;
+    seriesOption?: Record<string, any>;
+    allowSeriesTypeOverride?: boolean;
+    series?: SqlSourceChartSeriesConfig[];
+    grid?: Record<string, any>;
+    xAxis?: SqlSourceChartAxisConfig;
+    yAxis?: SqlSourceChartAxisConfig;
+    legend?: Record<string, any>;
+    tooltip?: Record<string, any>;
+    dataZoom?: Record<string, any> | Array<Record<string, any>>;
+    applyConfigAfterBuildOption?: boolean;
+    rowKeyField?: string;
+    scrollY?: number;
+    autoWrapText?: boolean;
+    widthMode?: 'standard' | 'adaptive';
+    heightMode?: 'standard' | 'autoHeight';
+    frozenColCount?: number;
+    frozenRowCount?: number;
+    rightFrozenColCount?: number;
+    bottomFrozenRowCount?: number;
+    minWidth?: number | string;
+    maxWidth?: number | string;
+    maxHeight?: number | string;
+    tableHeight?: number | string;
+    tableWidth?: number | string | null;
+    tableAlign?: SqlSourceAlign;
+    tableDefaultRowHeight?: number;
+    tableDefaultHeaderRowHeight?: number;
+    tableFontSize?: number;
+    tableFontColor?: string;
+    tableHeaderFontSize?: number;
+    tableHeaderFontColor?: string;
+    tableHeaderFontWeight?: string | number;
+    tableHeaderBgColor?: string;
+    tableBodyBgColor?: string;
+    tableHoverBgColor?: string;
+    cardHeaderBgColor?: string;
+    selectedRowStyle?: SqlSourceColumnSelectedStyle;
+    selectedRowStyleOverride?: SqlSourceColumnSelectedStyle;
+    emptyText?: string;
+    rowStyleRules?: SqlSourceTableRowStyleRule[];
+    rowStyleRulesOverride?: SqlSourceTableRowStyleRule[];
+    excel?: SqlSourceTableExcelConfig;
+    fullscreen?: SqlSourceTableFullscreenConfig;
+    tabsVariant?: 'line' | 'card' | 'editable-card';
+    tabsCardStyle?: {
+        borderRadius?: number | string;
+        borderColor?: string;
+        shadow?: string;
+        bodyPadding?: number | string;
+    };
+    antdTable?: SqlSourceAntdTableConfig;
+    vtable?: SqlSourceVTableConfig;
+    sectionHeight?: number | string;
+    sectionTitleFontSize?: number | string;
+    sectionTitleColor?: string;
+    sectionIconColor?: string;
+    columns?: SqlSourceColumnConfig[];
+}
