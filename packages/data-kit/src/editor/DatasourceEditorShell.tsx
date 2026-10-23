@@ -1,13 +1,15 @@
-import { Dropdown, type MenuProps } from 'antd';
-import { EyeOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons';
+import { Dropdown, Tag, type MenuProps } from 'antd';
+import { CopyOutlined, EyeOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons';
 import React from 'react';
-import { getDataSourceAppMessage } from '../adapters/context';
+import { getDataSourceAppMessage, useDataSourceSourceOutputVariables } from '../adapters/context';
+import type { DataSourceSourceOutputVariable } from '../adapters/types';
 import {
     getPageRefreshTargetCount,
     isPageRefreshRunning,
     runPageRefreshQueue,
 } from '../core/pageRefreshQueue';
 import type { SqlSourceSectionKey } from './SqlSourceEditor/SectionTabs';
+import { copyTextToClipboard } from './SqlSourceEditor/SqlResultsPanel/helpers';
 import {
     buildSqlSourceEditorHashValue,
     claimSqlSourceEditorHash,
@@ -82,6 +84,148 @@ const buildMenuItems = (isZh: boolean, extraMenuItems: MenuProps['items'] = []):
     },
 ];
 
+/**
+ * 产出变量菜单项的 key 前缀；点击时只复制变量名，不透传给宿主的 onMenuClick。
+ */
+const OUTPUT_VAR_KEY_PREFIX = 'output-var:';
+const COPY_SOURCE_ROUTE_KEY = 'copy-source-route';
+
+/** 组件标识缩略：boards/quality-v2/qm2/category-table → qm2/category-table */
+const trimSourceKey = (sourceKey?: string) => {
+    const segments = (sourceKey || '')
+        .trim()
+        .replace(/^\/+|\/+$/g, '')
+        .split('/')
+        .filter(Boolean);
+    const scoped = segments[0] === 'boards' ? segments.slice(1) : segments;
+    // 去掉 quality-v2 这类版本段，只留业务前缀，便于与 SQL 路由尾段对上号
+    const trimmed = scoped[0] && /-v\d+$/i.test(scoped[0]) ? scoped.slice(1) : scoped;
+    return trimmed.join('/');
+};
+
+/** 产出变量当前值摘要：对象压缩成单行，过长截断 */
+const formatOutputValue = (value: unknown, isZh: boolean) => {
+    if (value === undefined) {
+        return isZh ? '待产生' : 'pending';
+    }
+    if (value === null) {
+        return 'null';
+    }
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+        const text = String(value);
+        return text.length > 28 ? `${text.slice(0, 28)}…` : text;
+    }
+    try {
+        const text = JSON.stringify(value);
+        return text && text.length > 28 ? `${text.slice(0, 28)}…` : text || '—';
+    } catch {
+        return String(value);
+    }
+};
+
+const monoStyle: React.CSSProperties = {
+    fontFamily: 'Consolas, Monaco, monospace',
+    fontSize: 12,
+};
+
+/**
+ * 菜单末尾的「产出变量」分组：先给出组件标识（sourceKey 缩略），
+ * 再列出该组件登记的导出变量，让「哪个组件产出了哪些变量」在右键处就能对上号。
+ */
+const buildOutputVariableGroup = (
+    isZh: boolean,
+    sourceKey: string | undefined,
+    variables: DataSourceSourceOutputVariable[],
+): NonNullable<MenuProps['items']>[number] => {
+    const shortKey = trimSourceKey(sourceKey);
+    const children: MenuProps['items'] =
+        variables.length > 0
+            ? variables.map((variable) => ({
+                  key: `${OUTPUT_VAR_KEY_PREFIX}${variable.key}`,
+                  title: isZh ? '点击复制变量名' : 'Click to copy variable name',
+                  label: (
+                      <div style={{ alignItems: 'center', display: 'flex', gap: 8, minWidth: 0 }}>
+                          <code
+                              style={{
+                                  ...monoStyle,
+                                  maxWidth: 260,
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                              }}
+                          >
+                              {variable.key}
+                          </code>
+                          <span
+                              style={{
+                                  color: 'rgba(128,128,128,0.9)',
+                                  flex: 1,
+                                  fontSize: 11,
+                                  overflow: 'hidden',
+                                  textAlign: 'right',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                              }}
+                          >
+                              {formatOutputValue(variable.value, isZh)}
+                          </span>
+                          {variable.scope === 'shared' ? (
+                              <Tag color="blue" style={{ fontSize: 10, lineHeight: '16px', marginInlineEnd: 0 }}>
+                                  {isZh ? '共享' : 'shared'}
+                              </Tag>
+                          ) : null}
+                      </div>
+                  ),
+              }))
+            : [
+                  {
+                      key: 'output-var-empty',
+                      disabled: true,
+                      label: isZh ? '未登记导出变量' : 'No exported variables',
+                  },
+              ];
+
+    return {
+        type: 'group',
+        key: 'output-variables',
+        label: (
+            <div style={{ alignItems: 'center', display: 'flex', gap: 6, minWidth: 0 }}>
+                <span style={{ fontSize: 12, fontWeight: 600 }}>{isZh ? '产出变量' : 'Outputs'}</span>
+                <Tag style={{ fontSize: 10, lineHeight: '16px', marginInlineEnd: 0 }}>
+                    {variables.length}
+                </Tag>
+                {shortKey ? (
+                    <code
+                        title={sourceKey}
+                        style={{
+                            ...monoStyle,
+                            color: 'rgba(128,128,128,0.95)',
+                            fontSize: 11,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                        }}
+                    >
+                        {shortKey}
+                    </code>
+                ) : null}
+            </div>
+        ),
+        children,
+    };
+};
+
+const buildSourceRouteItem = (isZh: boolean, sourceKey: string | undefined): MenuProps['items'] =>
+    sourceKey
+        ? [
+              {
+                  key: COPY_SOURCE_ROUTE_KEY,
+                  icon: <CopyOutlined />,
+                  label: isZh ? '复制数据源路由' : 'Copy Source Route',
+              },
+          ]
+        : [];
+
 // 全页刷新:队列串行执行页面上所有已登记取数组件的强制刷新,
 // 不并发、两条查询间隔 0.5s、前一个成功后才启动下一个;失败即中断。
 const runWholePageRefresh = async (isZh: boolean) => {
@@ -125,8 +269,30 @@ export const DatasourceEditorShell: React.FC<DatasourceEditorShellProps> = ({
     onMenuClick,
     sourceKey,
 }) => {
-    const menuItems = React.useMemo(() => buildMenuItems(isZh, extraMenuItems), [extraMenuItems, isZh]);
+    // 仅编辑态才会渲染右键菜单；这里无条件调用（hook 顺序稳定），未注入适配器时返回空数组。
+    const outputVariables = useDataSourceSourceOutputVariables(sourceKey);
+    const menuItems = React.useMemo(
+        () => [
+            ...buildMenuItems(isZh, extraMenuItems),
+            { type: 'divider' as const, key: 'output-variables-divider' },
+            ...buildSourceRouteItem(isZh, sourceKey),
+            // 产出变量放在菜单最下方：操作项优先，变量列表作为末尾的参考信息
+            buildOutputVariableGroup(isZh, sourceKey, outputVariables),
+        ],
+        [extraMenuItems, isZh, outputVariables, sourceKey],
+    );
     const openedFromDeepLinkRef = React.useRef(false);
+    const copyToClipboard = React.useCallback(
+        async (text: string, successText: string) => {
+            try {
+                await copyTextToClipboard(text);
+                getDataSourceAppMessage().success(successText);
+            } catch {
+                getDataSourceAppMessage().error(isZh ? '复制失败' : 'Copy failed');
+            }
+        },
+        [isZh],
+    );
     const openEditor = React.useCallback(() => {
         if (sourceKey) {
             openedFromDeepLinkRef.current = true;
@@ -149,9 +315,20 @@ export const DatasourceEditorShell: React.FC<DatasourceEditorShellProps> = ({
                 return;
             }
 
+            if (event.key.startsWith(OUTPUT_VAR_KEY_PREFIX)) {
+                const variableName = event.key.slice(OUTPUT_VAR_KEY_PREFIX.length);
+                void copyToClipboard(variableName, isZh ? `已复制变量名：${variableName}` : `Copied: ${variableName}`);
+                return;
+            }
+
+            if (event.key === COPY_SOURCE_ROUTE_KEY && sourceKey) {
+                void copyToClipboard(sourceKey, isZh ? '已复制数据源路由' : 'Source route copied');
+                return;
+            }
+
             onMenuClick?.(event);
         },
-        [isZh, onMenuClick, openEditor],
+        [copyToClipboard, isZh, onMenuClick, openEditor, sourceKey],
     );
 
     React.useEffect(() => {
@@ -254,7 +431,10 @@ export const DatasourceEditorShell: React.FC<DatasourceEditorShellProps> = ({
     }
 
     return (
-        <Dropdown menu={{ items: menuItems, onClick: handleMenuClick }} trigger={['contextMenu']}>
+        <Dropdown
+            menu={{ items: menuItems, onClick: handleMenuClick, style: { maxHeight: 420, overflowY: 'auto' } }}
+            trigger={['contextMenu']}
+        >
             {childNode}
         </Dropdown>
     );

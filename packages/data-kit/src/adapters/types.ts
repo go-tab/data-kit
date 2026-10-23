@@ -77,9 +77,39 @@ export interface DataSourceBoardParamProvenanceEntry {
     scope: 'shared' | 'local';
     /** 生产方 sourceId（ownerKey 去掉 `::` 实例后缀）；shared 键可能没有登记生产方 */
     owner?: string;
+    /**
+     * 触发链（页面用 useDeclareBoardParamTriggers 声明）：
+     * 说明这个变量是哪个交互产生的、依赖哪些上游变量。
+     * 典型场景：section02.selected.* 只有点击 section01 的行之后才产生，
+     * 上游查询若消费它会形成「查询结果 → 点击 → 下游变量 → 上游查询」的循环依赖。
+     */
+    trigger?: DataSourceBoardParamTriggerInfo;
+}
+
+/** 变量触发链声明：由页面声明，供编辑器「页面参数」列表标注下游变量与循环风险。 */
+export interface DataSourceBoardParamTriggerInfo {
+    /** 触发动作的可读说明，如「点击物料一级分类行」 */
+    label?: string;
+    /** 产生该变量的数据源 sourceId（apiRoute） */
+    sourceId?: string;
+    /** 上游变量名或前缀（如 ['section01.selected']）；非空表示该变量是下游派生 */
+    dependsOn?: string[];
 }
 
 export type DataSourceBoardParamProvenance = Record<string, DataSourceBoardParamProvenanceEntry>;
+
+/**
+ * 数据源（sourceId）登记的一个产出变量：导出字段映射到页面命名空间后的变量名。
+ * 组件右键菜单用它回答「这个组件产出了哪些变量」，避免组件与变量对不上号。
+ */
+export interface DataSourceSourceOutputVariable {
+    /** 变量名，SQL 里以 ${para.<key>} 消费 */
+    key: string;
+    /** 运行期已产生的当前值；尚未取到数据时为 undefined */
+    value?: unknown;
+    /** local=组件局部导出（owner 命名空间）；shared=页面级共享导出 */
+    scope: 'local' | 'shared';
+}
 
 export interface DataSourceBoardRuntimeAdapter {
     boardApi: DataSourceBoardApi;
@@ -116,6 +146,11 @@ export interface DataSourceBoardRuntimeAdapter {
      * 供编辑器「页面参数」视图给共享/局部变量打标签。未注入时恒返回 null（标签关闭）。
      */
     useParamProvenance?: () => DataSourceBoardParamProvenance | null;
+    /**
+     * 数据源产出变量查询：按 sourceId（apiRoute）返回该组件登记的输出变量。
+     * 供组件右键菜单展示「产出变量」列表。未注入时恒返回空数组（该区块不渲染）。
+     */
+    useSourceOutputVariables?: (sourceId: string | undefined) => DataSourceSourceOutputVariable[];
 }
 
 export interface DataSourceServicesAdapter {

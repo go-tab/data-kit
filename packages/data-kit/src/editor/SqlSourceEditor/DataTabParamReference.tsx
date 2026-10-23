@@ -1,7 +1,7 @@
-import { CodeOutlined, CopyOutlined, SyncOutlined, UnorderedListOutlined } from '@ant-design/icons';
+import { CodeOutlined, CopyOutlined, LinkOutlined, SyncOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import { Button, Space, Tag, Tooltip, message as antdMessage } from 'antd';
 import React from 'react';
-import type { DataSourceBoardParamProvenance } from '../../adapters';
+import type { DataSourceBoardParamProvenance, DataSourceBoardParamTriggerInfo } from '../../adapters';
 
 /**
  * 参数行来源标签：
@@ -17,6 +17,10 @@ interface ParamOriginInfo {
     owner?: string;
     /** cycle 时区分两种成因：true=本数据源导出变量被自身 SQL 消费；false=宿主组件状态自持回路 */
     selfExport?: boolean;
+    /** 触发链声明：该变量由哪个交互产生、依赖哪些上游变量 */
+    trigger?: DataSourceBoardParamTriggerInfo;
+    /** 触发链风险：本 SQL 导出了它的上游变量，却又消费了它 → 查询/点击闭环 */
+    triggerRisk?: boolean;
 }
 
 interface UseDataTabParamReferenceProps {
@@ -130,6 +134,59 @@ const OriginTag: React.FC<{ info: ParamOriginInfo; isZh: boolean }> = ({ info, i
     );
 };
 
+/** 上游变量前缀（如 section01.selected → section01），用于标签短文案 */
+const shortUpstreamLabel = (prefix: string) => (prefix || '').split('.')[0] || prefix;
+
+/**
+ * 触发链标签（页面声明的下游变量）：
+ * - 普通：青色「依赖 section01」——该变量是上游交互的产物，上游查询不应消费它；
+ * - 风险：红色「循环风险」——本 SQL 导出了它的上游变量，却又消费了它，会形成
+ *   查询 → 点击 → 下游变量 → 查询的闭环。
+ */
+const TriggerTag: React.FC<{ info: ParamOriginInfo; isZh: boolean }> = ({ info, isZh }) => {
+    const trigger = info.trigger;
+    if (!trigger) {
+        return null;
+    }
+    const upstream = (trigger.dependsOn || []).map(shortUpstreamLabel).filter(Boolean);
+    // 链条起点（如 section01 的选中行）没有上游变量：只保留来源标签，不额外加「下游」噪音
+    if (upstream.length === 0) {
+        return null;
+    }
+    const upstreamText = upstream.join('、');
+    const triggerLabel = trigger.label || (isZh ? '交互触发' : 'interaction');
+    const sourceText = trigger.sourceId
+        ? isZh
+            ? `（产生方 ${trigger.sourceId}）`
+            : ` (produced by ${trigger.sourceId})`
+        : '';
+
+    if (info.triggerRisk) {
+        const hint = isZh
+            ? `循环风险：本数据源导出的变量（${upstreamText}）是它的触发条件，而当前 SQL 又消费了该下游变量。` +
+              `运行时会形成「查询 → 点击 → ${upstreamText} → 下游变量 → 查询」的闭环，请改由下游组件消费。`
+            : `Cycle risk: this source exports the upstream variable(s) (${upstreamText}) that trigger this variable, and the current SQL consumes it.`;
+        return (
+            <Tooltip title={hint}>
+                <Tag color="red" icon={<SyncOutlined />} style={originTagStyle}>
+                    {isZh ? '循环风险' : 'Cycle risk'}
+                </Tag>
+            </Tooltip>
+        );
+    }
+
+    const hint = isZh
+        ? `触发链变量：${triggerLabel}${sourceText}后才产生，依赖上游 ${upstreamText}。它是下游交互的产物，上游查询不应消费它，否则会形成循环依赖。`
+        : `Downstream variable: produced by "${triggerLabel}"${sourceText}, depending on ${upstreamText}. Upstream queries should not consume it.`;
+    return (
+        <Tooltip title={hint}>
+            <Tag color="cyan" icon={<LinkOutlined />} style={originTagStyle}>
+                {isZh ? `依赖 ${upstreamText}` : `After ${upstreamText}`}
+            </Tag>
+        </Tooltip>
+    );
+};
+
 export const useDataTabParamReference = ({
     excludedParamKeys,
     isZh,
@@ -167,10 +224,14 @@ export const useDataTabParamReference = ({
         [activeKeySet, paramEntries],
     );
     // 每个展示键的来源分类：store 里有登记 → shared/local；不在变量池 → 宿主自持（self/cycle）
+    // 同时计算触发链风险：本 SQL 导出的变量覆盖了它的上游前缀，却又消费了它 → 查询/点击闭环
     const originByKey = React.useMemo(() => {
         if (!paramProvenance) {
             return null;
         }
+        const exportedPrefixes = (excludedParamKeys || []).filter(Boolean);
+        const matchesPrefix = (prefix: string) =>
+            exportedPrefixes.some((key) => key === prefix || key.startsWith(`${prefix}.`));
         const map: Record<string, ParamOriginInfo> = {};
         paramEntries.forEach(([key]) => {
             const isUsed = activeKeySet.has(key);
@@ -181,13 +242,21 @@ export const useDataTabParamReference = ({
                 return;
             }
             if (provenance) {
-                map[key] = { kind: provenance.scope, owner: provenance.owner };
+                const trigger = provenance.trigger;
+                const dependsOn = trigger?.dependsOn?.filter(Boolean) || [];
+                const triggerRisk = isUsed && dependsOn.some(matchesPrefix);
+                map[key] = {
+                    kind: provenance.scope,
+                    owner: provenance.owner,
+                    trigger,
+                    triggerRisk,
+                };
                 return;
             }
             map[key] = { kind: isUsed ? 'cycle' : 'self' };
         });
         return map;
-    }, [activeKeySet, excludedKeySet, paramEntries, paramProvenance]);
+    }, [activeKeySet, excludedKeySet, excludedParamKeys, paramEntries, paramProvenance]);
     const jsonText = React.useMemo(() => stringifyParamValue(Object.fromEntries(paramEntries)), [paramEntries]);
 
     const referenceBody = React.useMemo(() => {
@@ -273,8 +342,9 @@ export const useDataTabParamReference = ({
                             >
                                 {stringifyParamValue(value)}
                             </div>
-                            <div style={{ justifySelf: 'end' }}>
+                            <div style={{ display: 'flex', gap: 4, justifySelf: 'end' }}>
                                 {originByKey?.[key] ? <OriginTag info={originByKey[key]} isZh={isZh} /> : null}
+                                {originByKey?.[key]?.trigger ? <TriggerTag info={originByKey[key]} isZh={isZh} /> : null}
                             </div>
                         </div>
                     ))}

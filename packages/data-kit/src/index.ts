@@ -15,6 +15,7 @@ export {
     useDataSourceBoardRuntimeMode,
     useDataSourceResolvedBoardParams,
     useDataSourceServices,
+    useDataSourceSourceOutputVariables,
     useRegisterDataSourceManagedParams,
 } from './adapters';
 export type {
@@ -26,12 +27,14 @@ export type {
     DataSourceBoardParamProvenance,
     DataSourceBoardParamProvenanceEntry,
     DataSourceBoardParamSyncOptions,
+    DataSourceBoardParamTriggerInfo,
     DataSourceBoardRuntimeAdapter,
     DataSourceBoardRuntimeMode,
     DataSourceMessageApi,
     DataSourceModalApi,
     DataSourceQueryDraftRequest,
     DataSourceServicesAdapter,
+    DataSourceSourceOutputVariable,
 } from './adapters';
 export {
     buildDefaultSqlSourceMeta,

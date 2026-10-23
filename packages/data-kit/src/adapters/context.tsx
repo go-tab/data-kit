@@ -4,6 +4,7 @@ import type {
     DataSourceAdapters,
     DataSourceBoardParamExportFieldConfig,
     DataSourceBoardParamProvenance,
+    DataSourceSourceOutputVariable,
 } from './types';
 
 const missingProviderMessage =
@@ -192,6 +193,22 @@ export const useDataSourceBoardParamProvenance = (): DataSourceBoardParamProvena
     const adapters = useDataSourceAdapters();
     const useParamProvenance = adapters.boardRuntime.useParamProvenance ?? noopUseParamProvenance;
     return useParamProvenance();
+};
+
+/**
+ * 数据源产出变量查询：按 sourceId 返回该组件登记的输出变量。
+ * 宿主未注入实现时恒返回空数组（右键菜单不渲染产出变量区）。
+ */
+const EMPTY_SOURCE_OUTPUT_VARIABLES: DataSourceSourceOutputVariable[] = [];
+const noopUseSourceOutputVariables = () => EMPTY_SOURCE_OUTPUT_VARIABLES;
+
+export const useDataSourceSourceOutputVariables = (
+    sourceId: string | undefined,
+): DataSourceSourceOutputVariable[] => {
+    const adapters = useDataSourceAdapters();
+    const useSourceOutputVariables =
+        adapters.boardRuntime.useSourceOutputVariables ?? noopUseSourceOutputVariables;
+    return useSourceOutputVariables(sourceId);
 };
 
 export const syncDataSourceBoardParamsByExportFields = (
