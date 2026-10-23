@@ -91,7 +91,7 @@ export const buildSqlResultsTabItems = ({
                 onKeyDown={handlePaneKeyDown}
             >
                 <Table
-                    className="sql-editor-results-table"
+                    className="sql-editor-results-table sql-editor-results-scroll"
                     dataSource={tableData}
                     columns={columns}
                     size="small"

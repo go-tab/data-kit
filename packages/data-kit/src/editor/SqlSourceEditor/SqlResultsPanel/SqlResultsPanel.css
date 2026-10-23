@@ -137,6 +137,42 @@
 }
 
 /*
+ * 结果表列多时的横向滚动条：滚动发生在 .ant-table-content（带 scroll.y 时是 .ant-table-body）。
+ * macOS 默认用覆盖式滚动条——不滑动就不出现、鼠标也拖不到，看到的效果就是「没有横向滚动条」；
+ * 显式给出宽高和底色后浏览器改用常驻的经典滚动条，用户能看见也能拖到右边的列。
+ */
+.sql-editor-results-scroll .ant-table-content,
+.sql-editor-results-scroll .ant-table-body {
+    scrollbar-color: #c2cedd #f1f5f9;
+    scrollbar-width: thin;
+}
+
+.sql-editor-results-scroll .ant-table-content::-webkit-scrollbar,
+.sql-editor-results-scroll .ant-table-body::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+.sql-editor-results-scroll .ant-table-content::-webkit-scrollbar-track,
+.sql-editor-results-scroll .ant-table-content::-webkit-scrollbar-corner,
+.sql-editor-results-scroll .ant-table-body::-webkit-scrollbar-track,
+.sql-editor-results-scroll .ant-table-body::-webkit-scrollbar-corner {
+    background: #f1f5f9;
+}
+
+.sql-editor-results-scroll .ant-table-content::-webkit-scrollbar-thumb,
+.sql-editor-results-scroll .ant-table-body::-webkit-scrollbar-thumb {
+    background: #c2cedd;
+    border: 2px solid #f1f5f9;
+    border-radius: 5px;
+}
+
+.sql-editor-results-scroll .ant-table-content::-webkit-scrollbar-thumb:hover,
+.sql-editor-results-scroll .ant-table-body::-webkit-scrollbar-thumb:hover {
+    background: #9fb0c6;
+}
+
+/*
  * 结果表上下滚动发生在 .ant-table-content 里（它才是这里的滚动容器），
  * 所以表头要在同一个容器内吸顶：长结果一滚就不会对不上列名。
  * th 默认背景是半透明的 colorFillAlter，吸顶时会透出下面的行，需要铺成不透明底色；

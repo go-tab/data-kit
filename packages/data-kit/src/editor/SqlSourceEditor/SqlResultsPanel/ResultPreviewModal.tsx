@@ -48,6 +48,7 @@ export const ResultPreviewModal: React.FC<ResultPreviewModalProps> = ({
         >
             {mode === 'table' ? (
                 <Table
+                    className="sql-editor-results-scroll"
                     dataSource={tableData}
                     columns={columns}
                     size="small"
