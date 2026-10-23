@@ -17,8 +17,24 @@ export interface DataSourceModalApi {
     }) => unknown;
 }
 
+/** 编辑器「运行 SQL」送出的草稿：sql 已是参数替换后的可执行语句。 */
+export interface DataSourceQueryDraftRequest {
+    /** 执行时使用的数据源 ID（编辑器当前选中的数据源）。 */
+    datasourceID?: number;
+    /** selection=只运行选中片段，full=运行整段。 */
+    mode: 'selection' | 'full';
+    sql: string;
+    /** 供工作台标签页展示的标题。 */
+    title?: string;
+}
+
 export interface DataSourceAppBridgeAdapter {
     getMessage: () => DataSourceMessageApi;
+    /**
+     * 把一段可执行 SQL 送到宿主的「查询」工作台（新标签页打开并执行）。
+     * data-kit 不感知宿主路由，未注入时编辑器不提供「运行 SQL」右键项。
+     */
+    openQueryDraft?: (draft: DataSourceQueryDraftRequest) => void | Promise<void>;
     runSqlSourceEventScript?: (request: {
         board: DataSourceBoardApi;
         context: any;

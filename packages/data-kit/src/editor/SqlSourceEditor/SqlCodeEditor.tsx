@@ -12,6 +12,11 @@ interface SqlCodeEditorProps {
     onAttemptReadOnlyEdit?: () => void;
     onMount?: (editor: any, monaco: any) => void;
     onSelectionChange?: (hasSelection: boolean) => void;
+    /**
+     * 提供后编辑器右键菜单出现「运行选中 SQL / 运行整段 SQL」两项；
+     * 只有持有可执行 SQL（非模板）的宿主才传入。
+     */
+    onRunSql?: (payload: { mode: 'selection' | 'full'; sql: string }) => void;
 }
 
 export const SqlCodeEditor: React.FC<SqlCodeEditorProps> = ({
@@ -23,12 +28,14 @@ export const SqlCodeEditor: React.FC<SqlCodeEditorProps> = ({
     readOnly = false,
     onAttemptReadOnlyEdit,
     onMount,
+    onRunSql,
     onSelectionChange,
 }) => {
     const { EditorComponent, containerRef, handleChange, handleMount } = useSqlCodeEditorLifecycle({
         active,
         onAttemptReadOnlyEdit,
         onMount,
+        onRunSql,
         onSelectionChange,
         sql,
         setSql,

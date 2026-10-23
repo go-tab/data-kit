@@ -30,6 +30,7 @@ export type {
     DataSourceBoardRuntimeMode,
     DataSourceMessageApi,
     DataSourceModalApi,
+    DataSourceQueryDraftRequest,
     DataSourceServicesAdapter,
 } from './adapters';
 export {

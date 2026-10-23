@@ -3,6 +3,7 @@ import { Alert, Button, ConfigProvider, Segmented, Space, Spin, Tooltip, theme a
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDataSourceBoardParamProvenance } from '../../adapters';
+import { getDataSourceAdapters } from '../../adapters/context';
 import type { SqlSourceKind } from '../../core/sqlSource';
 import { MockParamsEditor } from './MockParamsEditor';
 import { useDataTabParamReference } from './DataTabParamReference';
@@ -17,6 +18,8 @@ interface DataTabProps {
     compiledFromSql?: string;
     compiledSql?: string;
     compiling?: boolean;
+    /** 当前选中的数据源 ID，用于「运行 SQL」把可执行语句送到查询工作台。 */
+    datasourceId?: number;
     /** 页面级依赖图检测到的循环依赖路径（如 ['A','B','A']），有环时在顶部警示 */
     dependencyCyclePath?: string[] | null;
     /**
@@ -89,6 +92,7 @@ export const DataTab: React.FC<DataTabProps> = ({
     compiledFromSql,
     compiledSql,
     compiling = false,
+    datasourceId,
     dependencyCyclePath,
     excludedParamKeys,
     kind,
@@ -115,6 +119,24 @@ export const DataTab: React.FC<DataTabProps> = ({
     const { token } = antdTheme.useToken();
     const isZh = i18n.resolvedLanguage?.startsWith('zh') ?? true;
     const selectedCategory: SqlSourceKind = kind || 'indicator';
+    // 「运行选中 / 运行整段」把当前可执行 SQL 送到宿主查询工作台；
+    // data-kit 不感知宿主路由，未注入 openQueryDraft 时编辑器不会出现这两个右键项。
+    const handleRunSql = React.useCallback(
+        (payload: { mode: 'selection' | 'full'; sql: string }) => {
+            const openQueryDraft = getDataSourceAdapters().app.openQueryDraft;
+            if (!openQueryDraft) {
+                antdMessage.warning('当前环境未接入查询工作台');
+                return;
+            }
+            void openQueryDraft({
+                datasourceID: datasourceId,
+                mode: payload.mode,
+                sql: payload.sql,
+                title: payload.mode === 'selection' ? '选中 SQL' : '查询',
+            });
+        },
+        [datasourceId],
+    );
     // 宿主提供切换回调时进入「模拟参数 ⇄ 页面参数」交互模式；只读面板用于展示真实页面参数
     const paramModeInteractive = Boolean(onMockParamsChange && onParamSourceModeChange);
     // 页面变量来源（shared/local + 生产方）：驱动参数行的「共享/局部/自身/循环」标签；宿主未注入时为 null（不打标签）
@@ -502,6 +524,7 @@ export const DataTab: React.FC<DataTabProps> = ({
                                 onAttemptReadOnlyEdit={readOnly && !isExecutableView ? onBlockedEdit : undefined}
                                 onSelectionChange={onSelectionChange}
                                 readOnly={readOnly || isExecutableView}
+                                onRunSql={isExecutableView ? handleRunSql : undefined}
                                 setSql={isExecutableView ? noopSetSql : onChange}
                                 sql={isExecutableView ? executableSql : value}
                             />

@@ -8,6 +8,7 @@ interface UseSqlCodeEditorLifecycleOptions {
     active: boolean;
     onAttemptReadOnlyEdit?: () => void;
     onMount?: (editor: any, monaco: any) => void;
+    onRunSql?: (payload: { mode: 'selection' | 'full'; sql: string }) => void;
     onSelectionChange?: (hasSelection: boolean) => void;
     sql: string;
     setSql: (value: string) => void;
@@ -19,6 +20,7 @@ export const useSqlCodeEditorLifecycle = ({
     active,
     onAttemptReadOnlyEdit,
     onMount,
+    onRunSql,
     onSelectionChange,
     sql,
     setSql,
@@ -30,10 +32,17 @@ export const useSqlCodeEditorLifecycle = ({
     const isComposingRef = React.useRef(false);
     const lastEmittedValueRef = React.useRef(sql);
     const onAttemptReadOnlyEditRef = React.useRef(onAttemptReadOnlyEdit);
+    const onRunSqlRef = React.useRef(onRunSql);
+    // 编辑器实例就绪标记：右键菜单项需要在 mount 之后动态注册/注销。
+    const [editorReady, setEditorReady] = React.useState(false);
 
     React.useEffect(() => {
         onAttemptReadOnlyEditRef.current = onAttemptReadOnlyEdit;
     }, [onAttemptReadOnlyEdit]);
+
+    React.useEffect(() => {
+        onRunSqlRef.current = onRunSql;
+    }, [onRunSql]);
 
     React.useEffect(() => {
         let alive = true;
@@ -144,10 +153,63 @@ export const useSqlCodeEditorLifecycle = ({
             window.requestAnimationFrame(() => {
                 relayoutEditor();
             });
+            setEditorReady(true);
             onMount?.(editor, monaco);
         },
         [onMount, onSelectionChange, relayoutEditor],
     );
+
+    // 可执行 SQL 视图下挂「运行选中 / 运行整段」右键项；切回模板视图（onRunSql 变为 undefined）
+    // 时立即注销，避免模板 SQL 被误执行。
+    const runSqlEnabled = Boolean(onRunSql);
+    React.useEffect(() => {
+        const editor = editorRef.current;
+        if (!editorReady || !runSqlEnabled || !editor) {
+            return;
+        }
+
+        const readSelectedSql = (target: any) => {
+            const selection = target.getSelection?.();
+            const model = target.getModel?.();
+            if (!selection || !model) {
+                return '';
+            }
+            return model.getValueInRange(selection) || '';
+        };
+
+        const runSelected = editor.addAction?.({
+            id: 'gobi.run-selected-sql',
+            label: '运行选中 SQL',
+            contextMenuGroupId: '9_cutcopypaste',
+            contextMenuOrder: 10,
+            precondition: 'editorHasSelection',
+            run: (target: any) => {
+                const text = readSelectedSql(target);
+                if (!text.trim()) {
+                    return;
+                }
+                onRunSqlRef.current?.({ mode: 'selection', sql: text });
+            },
+        });
+        const runFull = editor.addAction?.({
+            id: 'gobi.run-full-sql',
+            label: '运行整段 SQL',
+            contextMenuGroupId: '9_cutcopypaste',
+            contextMenuOrder: 11,
+            run: (target: any) => {
+                const text = target.getModel?.()?.getValue?.() ?? '';
+                if (!text.trim()) {
+                    return;
+                }
+                onRunSqlRef.current?.({ mode: 'full', sql: text });
+            },
+        });
+
+        return () => {
+            runSelected?.dispose?.();
+            runFull?.dispose?.();
+        };
+    }, [editorReady, runSqlEnabled]);
 
     React.useEffect(() => {
         const editor = editorRef.current;

@@ -34,6 +34,7 @@ export const renderSqlSourceEditorContent = ({
                 compiledFromSql={editorState.compiledFromSql}
                 compiledSql={editorState.compiledSql}
                 compiling={editorState.compiling}
+                datasourceId={editorState.datasourceId}
                 dependencyCyclePath={dependencyCyclePath}
                 kind={kind}
                 value={editorState.sql}
