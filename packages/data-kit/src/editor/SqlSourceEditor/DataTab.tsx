@@ -41,6 +41,8 @@ interface DataTabProps {
     onSqlViewModeChange?: (mode: SqlEditorSqlViewMode) => void;
     params?: Record<string, any>;
     readOnly?: boolean;
+    /** 当前数据源的 apiRoute：用于把「当前组件自己产出」与「其它组件的共享变量」区分开 */
+    sourceRoute?: string;
     sqlViewMode?: SqlEditorSqlViewMode;
     usedParamKeys?: string[];
     value: string;
@@ -110,6 +112,7 @@ export const DataTab: React.FC<DataTabProps> = ({
     onSqlViewModeChange,
     params,
     readOnly = false,
+    sourceRoute,
     sqlViewMode = 'template',
     usedParamKeys,
     value,
@@ -162,6 +165,7 @@ export const DataTab: React.FC<DataTabProps> = ({
         isZh,
         params: paramModeInteractive ? pageParams ?? {} : params,
         paramProvenance,
+        sourceRoute,
         usedParamKeys,
     });
     const showMockEditor = paramModeInteractive && paramSourceMode !== 'page';

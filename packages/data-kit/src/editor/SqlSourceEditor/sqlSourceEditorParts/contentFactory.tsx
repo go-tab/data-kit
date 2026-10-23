@@ -55,6 +55,7 @@ export const renderSqlSourceEditorContent = ({
                 }}
                 onSelectionChange={setHasSelection}
                 onSqlViewModeChange={editorState.setSqlViewMode}
+                sourceRoute={editorState.apiRoute}
                 excludedParamKeys={ownExportVariableNames}
                 missingMockKeys={editorState.missingMockKeys}
                 mockParams={editorState.savedParams || {}}

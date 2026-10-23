@@ -2,15 +2,17 @@ import { CodeOutlined, CopyOutlined, LinkOutlined, SyncOutlined, UnorderedListOu
 import { Button, Space, Tag, Tooltip, message as antdMessage } from 'antd';
 import React from 'react';
 import type { DataSourceBoardParamProvenance, DataSourceBoardParamTriggerInfo } from '../../adapters';
+import { normalizeApiRoute } from '../../core/sqlSource';
 
 /**
  * 参数行来源标签：
- * - shared：页面级共享变量（shared 作用域，屏幕参数组件/数据源导出写入）
+ * - shared：页面级共享变量（shared 作用域，由其它组件或页面写入）
  * - local：某个组件的局部导出变量（local 作用域，仅本页参与合并）
+ * - own：当前数据源自己产出的变量（对其它组件才是共享变量）
  * - self：宿主组件自持状态参数（React state，不在页面变量池；当前 SQL 未引用）
  * - cycle：自引用回路（self → self，本组件自己产出、自身 SQL 又消费）
  */
-type ParamOriginKind = 'cycle' | 'local' | 'self' | 'shared';
+type ParamOriginKind = 'cycle' | 'local' | 'own' | 'self' | 'shared';
 
 interface ParamOriginInfo {
     kind: ParamOriginKind;
@@ -30,6 +32,8 @@ interface UseDataTabParamReferenceProps {
     params?: Record<string, any>;
     /** 页面变量来源（shared/local + 生产方）；null=宿主未注入实现，不渲染来源标签 */
     paramProvenance?: DataSourceBoardParamProvenance | null;
+    /** 当前数据源的 apiRoute：生产方与它一致时标注「本组件产出」 */
+    sourceRoute?: string;
     usedParamKeys?: string[];
 }
 
@@ -91,22 +95,37 @@ const originTagStyle: React.CSSProperties = {
 const ORIGIN_TAG_COLORS: Record<ParamOriginKind, string> = {
     cycle: 'volcano',
     local: 'gold',
+    own: 'green',
     self: 'purple',
     shared: 'blue',
+};
+
+/** 生产方缩略标识：boards/quality-v2/qm2/category-table → qm2/category-table */
+const shortSourceId = (sourceId?: string) => {
+    const segments = (sourceId || '').replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+    const scoped = segments[0] === 'boards' ? segments.slice(1) : segments;
+    const trimmed = scoped[0] && /-v\d+$/i.test(scoped[0]) ? scoped.slice(1) : scoped;
+    return trimmed.slice(-2).join('/');
 };
 
 /** 来源标签 + hover 解释（说明数据流向与产出方，支撑「单向传递」的排查） */
 const OriginTag: React.FC<{ info: ParamOriginInfo; isZh: boolean }> = ({ info, isZh }) => {
     const { kind, owner, selfExport } = info;
+    const ownerLabel = owner ? shortSourceId(owner) : '';
     let label: string;
     let hint: string;
-    if (kind === 'shared') {
-        label = isZh ? '共享' : 'Shared';
+    if (kind === 'own') {
+        label = isZh ? '本组件产出' : 'Own output';
         hint = isZh
-            ? `页面级共享变量（shared 作用域）：由屏幕参数组件或数据源导出写入页面参数命名空间，数据单向流向页面内各消费组件，消费方不回写。${owner ? `导出方：${owner}。` : ''}`
-            : `Page-level shared variable: written by screen param controls / data source exports, flows one-way to consumers.${owner ? ` Producer: ${owner}.` : ''}`;
+            ? `该变量由当前数据源自身产出${owner ? `（${owner}）` : ''}：对其它组件它是共享变量，对当前组件它就是自身产出。本 SQL 不应回引它，否则会变成自引用并反复触发本组件查询。`
+            : 'Produced by this data source itself: shared for other components, own output here. Do not consume it in the same SQL.';
+    } else if (kind === 'shared') {
+        label = ownerLabel ? `${isZh ? '共享' : 'Shared'} · ${ownerLabel}` : isZh ? '共享' : 'Shared';
+        hint = isZh
+            ? `页面级共享变量（shared 作用域）：由屏幕参数组件或其它数据源导出写入页面参数命名空间，数据单向流向页面内各消费组件，消费方不回写。${owner ? `导出方：${owner}。` : ''}`
+            : `Page-level shared variable: written by screen param controls / other sources, flows one-way to consumers.${owner ? ` Producer: ${owner}.` : ''}`;
     } else if (kind === 'local') {
-        label = isZh ? '局部' : 'Local';
+        label = ownerLabel ? `${isZh ? '局部' : 'Local'} · ${ownerLabel}` : isZh ? '局部' : 'Local';
         hint = isZh
             ? `组件「${owner || '未知'}」的局部导出变量（local 作用域）：仅在本页面参与参数合并，不进入共享命名空间；由导出组件单向产出，其它组件只读消费、不跨页泄漏。`
             : `Local export variable of "${owner || 'unknown'}" (local scope): merged within this page only, produced one-way by its owner.`;
@@ -163,9 +182,9 @@ const TriggerTag: React.FC<{ info: ParamOriginInfo; isZh: boolean }> = ({ info, 
 
     if (info.triggerRisk) {
         const hint = isZh
-            ? `循环风险：本数据源导出的变量（${upstreamText}）是它的触发条件，而当前 SQL 又消费了该下游变量。` +
+            ? `循环风险：上游 ${upstreamText} 由本组件产生（或由本数据源导出），而当前 SQL 又消费了它的下游变量。` +
               `运行时会形成「查询 → 点击 → ${upstreamText} → 下游变量 → 查询」的闭环，请改由下游组件消费。`
-            : `Cycle risk: this source exports the upstream variable(s) (${upstreamText}) that trigger this variable, and the current SQL consumes it.`;
+            : `Cycle risk: the upstream variable(s) (${upstreamText}) are produced by this source, and the current SQL consumes their downstream variable.`;
         return (
             <Tooltip title={hint}>
                 <Tag color="red" icon={<SyncOutlined />} style={originTagStyle}>
@@ -192,6 +211,7 @@ export const useDataTabParamReference = ({
     isZh,
     params,
     paramProvenance,
+    sourceRoute,
     usedParamKeys,
 }: UseDataTabParamReferenceProps) => {
     const [viewMode, setViewMode] = React.useState<'list' | 'json'>('list');
@@ -223,8 +243,9 @@ export const useDataTabParamReference = ({
                 }),
         [activeKeySet, paramEntries],
     );
-    // 每个展示键的来源分类：store 里有登记 → shared/local；不在变量池 → 宿主自持（self/cycle）
-    // 同时计算触发链风险：本 SQL 导出的变量覆盖了它的上游前缀，却又消费了它 → 查询/点击闭环
+    // 每个展示键的来源分类：生产方是当前数据源 → 本组件产出；其它 → shared/local；不在变量池 → 宿主自持（self/cycle）
+    // 同时计算触发链风险：本 SQL 导出了它的上游变量，或本组件就是上游变量的产出方，却又消费了它 → 查询/点击闭环
+    const normalizedSourceRoute = React.useMemo(() => normalizeApiRoute(sourceRoute), [sourceRoute]);
     const originByKey = React.useMemo(() => {
         if (!paramProvenance) {
             return null;
@@ -232,22 +253,50 @@ export const useDataTabParamReference = ({
         const exportedPrefixes = (excludedParamKeys || []).filter(Boolean);
         const matchesPrefix = (prefix: string) =>
             exportedPrefixes.some((key) => key === prefix || key.startsWith(`${prefix}.`));
+        // 上游变量的产出方：provenance 按完整变量名登记，dependsOn 可能是点分段前缀
+        const producerOfRef = (ref: string) => {
+            const exact = paramProvenance[ref]?.owner;
+            if (exact) {
+                return exact;
+            }
+            const matched = Object.keys(paramProvenance).find((key) => key.startsWith(`${ref}.`));
+            return matched ? paramProvenance[matched]?.owner : undefined;
+        };
+        // 自产判定：本 SQL 导出了上游变量（数据源导出），或本组件就是它的产出方（页面 state / 触发链声明）
+        const isSelfProducedRef = (ref: string) => {
+            if (matchesPrefix(ref)) {
+                return true;
+            }
+            const owner = producerOfRef(ref);
+            return Boolean(owner && normalizedSourceRoute && normalizeApiRoute(owner) === normalizedSourceRoute);
+        };
         const map: Record<string, ParamOriginInfo> = {};
         paramEntries.forEach(([key]) => {
             const isUsed = activeKeySet.has(key);
             const selfExport = excludedKeySet.has(key);
             const provenance = paramProvenance[key];
+            const trigger = provenance?.trigger;
+            // 生产方：store 登记优先；页面只能靠触发链声明推出（如 section01.selected.*）
+            const producer = provenance?.owner || trigger?.sourceId;
+            const isOwnProducer = Boolean(
+                producer && normalizedSourceRoute && normalizeApiRoute(producer) === normalizedSourceRoute,
+            );
             if (selfExport && isUsed) {
-                map[key] = { kind: 'cycle', owner: provenance?.owner, selfExport: true };
+                map[key] = { kind: 'cycle', owner: producer, selfExport: true, trigger };
+                return;
+            }
+            if (isOwnProducer) {
+                map[key] = isUsed
+                    ? { kind: 'cycle', owner: producer, selfExport: true, trigger }
+                    : { kind: 'own', owner: producer, trigger };
                 return;
             }
             if (provenance) {
-                const trigger = provenance.trigger;
                 const dependsOn = trigger?.dependsOn?.filter(Boolean) || [];
-                const triggerRisk = isUsed && dependsOn.some(matchesPrefix);
+                const triggerRisk = isUsed && dependsOn.some(isSelfProducedRef);
                 map[key] = {
                     kind: provenance.scope,
-                    owner: provenance.owner,
+                    owner: producer,
                     trigger,
                     triggerRisk,
                 };
@@ -256,7 +305,7 @@ export const useDataTabParamReference = ({
             map[key] = { kind: isUsed ? 'cycle' : 'self' };
         });
         return map;
-    }, [activeKeySet, excludedKeySet, excludedParamKeys, paramEntries, paramProvenance]);
+    }, [activeKeySet, excludedKeySet, excludedParamKeys, normalizedSourceRoute, paramEntries, paramProvenance]);
     const jsonText = React.useMemo(() => stringifyParamValue(Object.fromEntries(paramEntries)), [paramEntries]);
 
     const referenceBody = React.useMemo(() => {
