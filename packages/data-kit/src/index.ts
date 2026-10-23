@@ -16,7 +16,7 @@ export {
     useDataSourceResolvedBoardParams,
     useDataSourceServices,
     useDataSourceSourceOutputVariables,
-    useRegisterDataSourceManagedParams,
+    useRegisterDataSourceManagedParams
 } from './adapters';
 export type {
     DataSourceAdapterOverrides,
@@ -34,25 +34,22 @@ export type {
     DataSourceModalApi,
     DataSourceQueryDraftRequest,
     DataSourceServicesAdapter,
-    DataSourceSourceOutputVariable,
+    DataSourceSourceOutputVariable
 } from './adapters';
 export {
-    buildDefaultSqlSourceMeta,
+    PAGE_REFRESH_INTERVAL_MS, buildDefaultSqlSourceMeta,
     getPageRefreshTargetCount,
     getPublicLoadErrorMessage,
     isPageRefreshRunning,
     mergeSqlSourceMeta,
-    normalizeApiRoute,
-    PAGE_REFRESH_INTERVAL_MS,
-    registerPageRefreshTarget,
+    normalizeApiRoute, registerPageRefreshTarget,
     resolveSqlSourceTableExportConfig,
     runPageRefreshQueue,
     runSqlSourceEvent,
-    unregisterPageRefreshTarget,
+    unregisterPageRefreshTarget
 } from './core';
-export type { PageRefreshQueueResult, PageRefreshTarget } from './core';
 export type {
-    SqlSnippetBinding,
+    PageRefreshQueueResult, PageRefreshTarget, SqlSnippetBinding,
     SqlSnippetRecord,
     SqlSourceAlign,
     SqlSourceAntdTableConfig,
@@ -75,12 +72,9 @@ export type {
     SqlSourceMeta,
     SqlSourceSaveOptions,
     SqlSourceSortOrder,
-    SqlSourceTableExcelConfig,
-    SqlSourceTableFullscreenConfig,
-    SqlSourceTableExportConfig,
-    SqlSourceTableRowStyleRule,
+    SqlSourceTableExcelConfig, SqlSourceTableExportConfig, SqlSourceTableFullscreenConfig, SqlSourceTableRowStyleRule,
     SqlSourceTopicOption,
-    SqlSourceVTableConfig,
+    SqlSourceVTableConfig
 } from './core';
 export { SourceDescriptionHint } from './description';
 export { DatasourceEditorShell, LazySqlSourceEditor, SqlSourceEditorPage, SqlVersionDrawer } from './editor';
@@ -88,8 +82,9 @@ export type {
     DatasourceEditorShellProps,
     SqlSourceEditorConfig,
     SqlSourceEditorProps,
-    SqlVersionDrawerProps,
+    SqlVersionDrawerProps
 } from './editor';
 export { invalidateSqlSourceReferenceCache, usePersistedSqlSource, useSqlSourceRows } from './hooks';
 export type { UsePersistedSqlSourceOptions } from './hooks';
 export { SqlButtonSelect, SqlSelect, buildSourceMenuItems } from './selectors';
+

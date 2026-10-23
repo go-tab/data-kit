@@ -1,5 +1,5 @@
-import { Dropdown, Tag, type MenuProps } from 'antd';
 import { CopyOutlined, EyeOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons';
+import { Dropdown, Tag, type MenuProps } from 'antd';
 import React from 'react';
 import { getDataSourceAppMessage, useDataSourceSourceOutputVariables } from '../adapters/context';
 import type { DataSourceSourceOutputVariable } from '../adapters/types';
