@@ -1,5 +1,6 @@
 import React from 'react';
 import { loadMonacoEditor } from '../monacoRuntime';
+import type { SqlEditorRunRequest } from '../types';
 import { defineUbuntuInkTheme } from './theme';
 
 type MonacoEditorComponent = (typeof import('@monaco-editor/react'))['default'];
@@ -8,7 +9,7 @@ interface UseSqlCodeEditorLifecycleOptions {
     active: boolean;
     onAttemptReadOnlyEdit?: () => void;
     onMount?: (editor: any, monaco: any) => void;
-    onRunSql?: (payload: { mode: 'selection' | 'full'; sql: string }) => void;
+    onRunSql?: (payload: SqlEditorRunRequest) => void;
     onSelectionChange?: (hasSelection: boolean) => void;
     sql: string;
     setSql: (value: string) => void;
@@ -159,8 +160,10 @@ export const useSqlCodeEditorLifecycle = ({
         [onMount, onSelectionChange, relayoutEditor],
     );
 
-    // 可执行 SQL 视图下挂「运行选中 / 运行整段」右键项；切回模板视图（onRunSql 变为 undefined）
-    // 时立即注销，避免模板 SQL 被误执行。
+    // 可执行 SQL 视图下挂「运行选中 / 运行整段 / 在查询工作台打开」右键项；
+    // 切回模板视图（onRunSql 变为 undefined）时立即注销，避免模板 SQL 被误执行。
+    // 前两项就地执行（结果进下方结果面板），第三项才跳宿主查询工作台，
+    // 与 DBeaver 的「就地执行 vs 在新标签页执行」区分一致。
     const runSqlEnabled = Boolean(onRunSql);
     React.useEffect(() => {
         const editor = editorRef.current;
@@ -176,6 +179,7 @@ export const useSqlCodeEditorLifecycle = ({
             }
             return model.getValueInRange(selection) || '';
         };
+        const readFullSql = (target: any) => target.getModel?.()?.getValue?.() ?? '';
 
         const runSelected = editor.addAction?.({
             id: 'gobi.run-selected-sql',
@@ -188,7 +192,7 @@ export const useSqlCodeEditorLifecycle = ({
                 if (!text.trim()) {
                     return;
                 }
-                onRunSqlRef.current?.({ mode: 'selection', sql: text });
+                onRunSqlRef.current?.({ mode: 'selection', sql: text, target: 'inline' });
             },
         });
         const runFull = editor.addAction?.({
@@ -197,17 +201,31 @@ export const useSqlCodeEditorLifecycle = ({
             contextMenuGroupId: '9_cutcopypaste',
             contextMenuOrder: 11,
             run: (target: any) => {
-                const text = target.getModel?.()?.getValue?.() ?? '';
+                const text = readFullSql(target);
                 if (!text.trim()) {
                     return;
                 }
-                onRunSqlRef.current?.({ mode: 'full', sql: text });
+                onRunSqlRef.current?.({ mode: 'full', sql: text, target: 'inline' });
+            },
+        });
+        const openWorkspace = editor.addAction?.({
+            id: 'gobi.open-sql-workspace',
+            label: '在查询工作台打开',
+            contextMenuGroupId: '9_cutcopypaste',
+            contextMenuOrder: 12,
+            run: (target: any) => {
+                const text = readFullSql(target);
+                if (!text.trim()) {
+                    return;
+                }
+                onRunSqlRef.current?.({ mode: 'full', sql: text, target: 'workspace' });
             },
         });
 
         return () => {
             runSelected?.dispose?.();
             runFull?.dispose?.();
+            openWorkspace?.dispose?.();
         };
     }, [editorReady, runSqlEnabled]);
 

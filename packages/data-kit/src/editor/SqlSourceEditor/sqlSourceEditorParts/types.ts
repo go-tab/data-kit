@@ -28,9 +28,21 @@ export interface SqlSourceEditorContentState {
     description: string;
     eventError: string | null;
     eventText: string;
+    /**
+     * 执行一段已经是可执行形态的 SQL（参数已渲染），结果写入下方结果面板。
+     * skipCompileSync=true 时不再请求 previewSQL，避免覆盖「模板 ⇄ 可执行」对照。
+     */
+    executeQuery: (
+        sql: string,
+        datasourceId: number | undefined,
+        params?: Record<string, any>,
+        options?: { skipCompileSync?: boolean },
+    ) => Promise<boolean>;
     handlePreview: () => Promise<void>;
     isUsingGeneratedDefaultConfig: boolean;
     mainTable: string;
+    /** 结果面板当前页签：就地执行后由编辑区切到「结果表格」或「执行信息」 */
+    setActiveResultTab: (value: 'table' | 'json' | 'info') => void;
     setApiRoute: (value: string) => void;
     setCacheTimeMs: (value: number | undefined) => void;
     setConfigText: (value: string) => void;

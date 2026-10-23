@@ -366,6 +366,8 @@ export const useSqlSourceEditor = ({
         handleOk,
         handleRun,
         handlePreview,
+        // 供「运行选中 / 运行整段」就地执行已经是可执行 SQL 的片段（跳过模板渲染）。
+        executeQuery,
         running,
         result,
         columnOrder,

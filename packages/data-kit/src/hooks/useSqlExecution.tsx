@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     useDataSourceAppMessage,
@@ -54,8 +54,15 @@ export const useSqlExecution = () => {
         setCompiledFromSql('');
     }, []);
 
+    // skipCompileSync：调用方传入的已是可执行 SQL（参数已渲染）时使用，跳过 previewSQL 请求，
+    // 避免把「可执行 SQL」回写成编译结果、导致模板 ⇄ 可执行对照被误判为「模板已修改」。
     const executeQuery = useCallback(
-        async (sql: string, datasourceId: number | undefined, params: Record<string, any> = {}): Promise<boolean> => {
+        async (
+            sql: string,
+            datasourceId: number | undefined,
+            params: Record<string, any> = {},
+            options?: { skipCompileSync?: boolean },
+        ): Promise<boolean> => {
             if (!sql.trim()) return false;
             if (!datasourceId) {
                 message.error(t('indicator.select_datasource'));
@@ -74,11 +81,13 @@ export const useSqlExecution = () => {
 
             try {
                 const [previewResult, queryResult] = await Promise.allSettled([
-                    previewSQL({
-                        sql,
-                        para: resolvedParams,
-                        datasource_id: datasourceId,
-                    }),
+                    options?.skipCompileSync
+                        ? Promise.resolve(null)
+                        : previewSQL({
+                              sql,
+                              para: resolvedParams,
+                              datasource_id: datasourceId,
+                          }),
                     runQuery({
                         sql,
                         para: resolvedParams,
@@ -87,7 +96,11 @@ export const useSqlExecution = () => {
                     }),
                 ]);
 
-                if (previewResult.status === 'fulfilled' && previewResult.value?.sql) {
+                if (
+                    !options?.skipCompileSync &&
+                    previewResult.status === 'fulfilled' &&
+                    previewResult.value?.sql
+                ) {
                     setCompiledSql(previewResult.value.sql);
                     setCompiledFromSql(sql);
                 }

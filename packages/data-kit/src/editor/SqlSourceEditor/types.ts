@@ -43,3 +43,14 @@ export interface SqlSourceEditorProps {
 }
 
 export type SqlSourceEditorMode = 'drawer' | 'page';
+
+/**
+ * 编辑器右键「运行 SQL」发出的请求。
+ * target=inline：就地执行，结果直接进抽屉下方的结果面板；
+ * target=workspace：把这段可执行 SQL 送到宿主的查询工作台（新标签页）。
+ */
+export interface SqlEditorRunRequest {
+    mode: 'selection' | 'full';
+    sql: string;
+    target: 'inline' | 'workspace';
+}

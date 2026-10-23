@@ -12,6 +12,7 @@ import { SqlCodeEditor } from './SqlCodeEditor';
 import { SqlDiffModal } from './SqlDiffModal';
 import { copyTextToClipboard } from './SqlResultsPanel/helpers';
 import type { SqlEditorSqlViewMode } from './sqlSourceEditorParts/types';
+import type { SqlEditorRunRequest } from './types';
 
 interface DataTabProps {
     active: boolean;
@@ -30,6 +31,11 @@ interface DataTabProps {
     kind?: SqlSourceKind;
     onChange: (value: string) => void;
     onBlockedEdit?: () => void;
+    /**
+     * 就地执行一段可执行 SQL（参数已渲染），结果直接写入抽屉下方结果面板。
+     * 未注入时不提供「运行选中 / 运行整段」菜单项。
+     */
+    onExecuteSql?: (payload: { mode: 'selection' | 'full'; sql: string }) => void | Promise<void>;
     onRequestCompile?: () => void;
     onSelectionChange?: (hasSelection: boolean) => void;
     onSqlViewModeChange?: (mode: SqlEditorSqlViewMode) => void;
@@ -98,6 +104,7 @@ export const DataTab: React.FC<DataTabProps> = ({
     kind,
     onChange,
     onBlockedEdit,
+    onExecuteSql,
     onRequestCompile,
     onSelectionChange,
     onSqlViewModeChange,
@@ -119,10 +126,19 @@ export const DataTab: React.FC<DataTabProps> = ({
     const { token } = antdTheme.useToken();
     const isZh = i18n.resolvedLanguage?.startsWith('zh') ?? true;
     const selectedCategory: SqlSourceKind = kind || 'indicator';
-    // 「运行选中 / 运行整段」把当前可执行 SQL 送到宿主查询工作台；
-    // data-kit 不感知宿主路由，未注入 openQueryDraft 时编辑器不会出现这两个右键项。
+    // 右键菜单三项：前两项就地执行（结果直接进抽屉下方结果面板，和顶部「运行」同一块面板），
+    // 第三项才把可执行 SQL 送到宿主查询工作台（新标签页），用于收藏/多标签对比。
     const handleRunSql = React.useCallback(
-        (payload: { mode: 'selection' | 'full'; sql: string }) => {
+        (payload: SqlEditorRunRequest) => {
+            if (payload.target === 'inline') {
+                if (!onExecuteSql) {
+                    antdMessage.warning('当前环境未接入查询执行');
+                    return;
+                }
+                void onExecuteSql({ mode: payload.mode, sql: payload.sql });
+                return;
+            }
+            // data-kit 不感知宿主路由：草稿交给宿主注入的 openQueryDraft。
             const openQueryDraft = getDataSourceAdapters().app.openQueryDraft;
             if (!openQueryDraft) {
                 antdMessage.warning('当前环境未接入查询工作台');
@@ -135,7 +151,7 @@ export const DataTab: React.FC<DataTabProps> = ({
                 title: payload.mode === 'selection' ? '选中 SQL' : '查询',
             });
         },
-        [datasourceId],
+        [datasourceId, onExecuteSql],
     );
     // 宿主提供切换回调时进入「模拟参数 ⇄ 页面参数」交互模式；只读面板用于展示真实页面参数
     const paramModeInteractive = Boolean(onMockParamsChange && onParamSourceModeChange);

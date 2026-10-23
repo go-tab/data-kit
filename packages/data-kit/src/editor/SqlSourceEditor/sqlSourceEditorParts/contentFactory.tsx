@@ -44,6 +44,15 @@ export const renderSqlSourceEditorContent = ({
                 onRequestCompile={() => {
                     void editorState.handlePreview();
                 }}
+                onExecuteSql={async (payload) => {
+                    const success = await editorState.executeQuery(
+                        payload.sql,
+                        editorState.datasourceId,
+                        {},
+                        { skipCompileSync: true },
+                    );
+                    editorState.setActiveResultTab(success ? 'table' : 'info');
+                }}
                 onSelectionChange={setHasSelection}
                 onSqlViewModeChange={editorState.setSqlViewMode}
                 excludedParamKeys={ownExportVariableNames}

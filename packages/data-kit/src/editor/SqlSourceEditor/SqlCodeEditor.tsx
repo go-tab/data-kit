@@ -1,6 +1,7 @@
 import React from 'react';
 import { defineUbuntuInkTheme } from './sqlCodeEditorParts/theme';
 import { useSqlCodeEditorLifecycle } from './sqlCodeEditorParts/useSqlCodeEditorLifecycle';
+import type { SqlEditorRunRequest } from './types';
 
 interface SqlCodeEditorProps {
     active: boolean;
@@ -13,10 +14,10 @@ interface SqlCodeEditorProps {
     onMount?: (editor: any, monaco: any) => void;
     onSelectionChange?: (hasSelection: boolean) => void;
     /**
-     * 提供后编辑器右键菜单出现「运行选中 SQL / 运行整段 SQL」两项；
+     * 提供后编辑器右键菜单出现「运行选中 SQL / 运行整段 SQL / 在查询工作台打开」；
      * 只有持有可执行 SQL（非模板）的宿主才传入。
      */
-    onRunSql?: (payload: { mode: 'selection' | 'full'; sql: string }) => void;
+    onRunSql?: (payload: SqlEditorRunRequest) => void;
 }
 
 export const SqlCodeEditor: React.FC<SqlCodeEditorProps> = ({
