@@ -185,15 +185,6 @@ export const ConfigTab: React.FC<ConfigTabProps> = ({
                             readOnly={readOnly}
                             language="json"
                             options={{ minimap: { enabled: false }, lineNumbers: 'on' }}
-                            onMount={(_editor, monaco) => {
-                                monaco.languages.json.jsonDefaults.setDiagnosticsOptions({
-                                    validate: true,
-                                    allowComments: true,
-                                    trailingCommas: 'ignore',
-                                    schemas: [],
-                                    enableSchemaRequest: false,
-                                });
-                            }}
                         />
                     </div>
                 }

@@ -14,6 +14,11 @@ const externalDeps = [
     'monaco-editor',
 ];
 
+// monaco 的子路径（如 monaco-editor/languages/features/json/register.js）也要外部化：
+// 否则 rollup 会把 json 语言服务连同 editor.api 一起内联进 dist，宿主拿到的会是另一份
+// languages 注册表，JSON 诊断配置就落到空处了。
+const isExternal = (id: string) => externalDeps.includes(id) || id.startsWith('monaco-editor/');
+
 export default defineConfig({
     base: './',
     build: {
@@ -33,7 +38,7 @@ export default defineConfig({
         },
         outDir: 'dist',
         rollupOptions: {
-            external: externalDeps,
+            external: isExternal,
             output: {
                 assetFileNames: (assetInfo) => {
                     const name = assetInfo.name || '';
