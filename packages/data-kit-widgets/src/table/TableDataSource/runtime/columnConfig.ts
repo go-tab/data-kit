@@ -1,0 +1,127 @@
+import { SqlSourceColumnConfig } from '@gobi/data-kit';
+import type { ColumnsType } from 'antd/es/table';
+import React from 'react';
+import { DEFAULT_TABLE_COLUMN_WIDTH, ExtendedSqlSourceColumnConfig, getColumnKey, getConfigDataIndex } from './types';
+import { buildTextOverflowTooltipCell } from './displayValue';
+import { resolveColumnSorter } from './sorter';
+import { resolveColumnFilters, resolveFilterSearch, resolveFilterMultiple, buildFilterPredicate, buildTableFilterDropdown } from './filter';
+import { buildColumnOnCell } from './cellStyle';
+
+export const resolveColumnWidth = (column: ColumnsType<any>[number], config?: SqlSourceColumnConfig) => {
+    if (typeof config?.width === 'number' && Number.isFinite(config.width)) {
+        return config.width;
+    }
+    if (typeof column.width === 'number' && Number.isFinite(column.width)) {
+        return column.width;
+    }
+    return DEFAULT_TABLE_COLUMN_WIDTH;
+};
+
+export const resolveTitleNode = (column: ColumnsType<any>[number], config: ExtendedSqlSourceColumnConfig) => {
+    const title = config.title || column.title;
+    if (!config.headerAlign && !config.headerWrap) {
+        return title;
+    }
+    return React.createElement(
+        'div',
+        {
+            style: {
+                textAlign: config.headerAlign,
+                width: '100%',
+                whiteSpace: config.headerWrap ? 'normal' : undefined,
+                wordBreak: config.headerWrap ? 'break-word' : undefined,
+                lineHeight: config.headerWrap ? 1.35 : undefined,
+            },
+        },
+        title as React.ReactNode,
+    );
+};
+
+export const buildTableColumnMeta = (columns: ColumnsType<any>): SqlSourceColumnConfig[] =>
+    columns
+        .map((column) => {
+            const key = getColumnKey(column);
+            if (!key) return null;
+            return {
+                key,
+                dataIndex: key,
+                title: typeof column.title === 'string' ? column.title : key,
+                width: resolveColumnWidth(column),
+                align: column.align as SqlSourceColumnConfig['align'],
+                visible: true,
+            };
+        })
+        .filter((column) => column !== null) as SqlSourceColumnConfig[];
+
+export const applyTableColumnConfig = (
+    columns: ColumnsType<any>,
+    configColumns?: SqlSourceColumnConfig[],
+    rows: Array<Record<string, unknown>> = [],
+) => {
+    if (!configColumns?.length) return columns;
+
+    const baseColumnMap = new Map(columns.map((column) => [getColumnKey(column), column]));
+
+    return (configColumns as ExtendedSqlSourceColumnConfig[])
+        .filter((config) => config.visible !== false)
+        .map((config) => {
+            const baseColumn = baseColumnMap.get(config.key);
+            const resolvedFilters = resolveColumnFilters(config, rows);
+            const resolvedFilterDropdown = buildTableFilterDropdown(config, resolvedFilters);
+            if (!baseColumn) {
+                const dataIndex = getConfigDataIndex(config);
+                return {
+                    key: config.key,
+                    dataIndex,
+                    title: resolveTitleNode({ title: config.title || dataIndex } as ColumnsType<any>[number], config),
+                    width: resolveColumnWidth({ key: config.key } as ColumnsType<any>[number], config),
+                    align: config.align,
+                    ellipsis: config.ellipsis ?? !config.headerWrap,
+                    sorter: resolveColumnSorter(config),
+                    filters: resolvedFilters,
+                    filterDropdown: resolvedFilterDropdown,
+                    filterMode: config.filterMode,
+                    filterSearch: resolveFilterSearch(config),
+                    filterMultiple: resolveFilterMultiple(config),
+                    defaultFilteredValue: config.defaultFilteredValue,
+                    filteredValue: config.filteredValue,
+                    filterResetToDefaultFilteredValue: config.filterResetToDefaultFilteredValue,
+                    onFilter: buildFilterPredicate(config),
+                    defaultSortOrder: config.defaultSortOrder,
+                    sortDirections: config.sortDirections,
+                    showSorterTooltip: config.showSorterTooltip,
+                    onCell: buildColumnOnCell(config),
+                    render: (value: unknown) => buildTextOverflowTooltipCell(config, value),
+                };
+            }
+
+            const baseRender = 'render' in baseColumn ? baseColumn.render : undefined;
+
+            return {
+                ...baseColumn,
+                key: config.key,
+                dataIndex: getConfigDataIndex(config),
+                title: resolveTitleNode(baseColumn, config),
+                width: resolveColumnWidth(baseColumn, config),
+                align: config.align ?? baseColumn.align,
+                ellipsis: config.ellipsis ?? (baseColumn as any).ellipsis ?? !config.headerWrap,
+                sorter: resolveColumnSorter(config) ?? (baseColumn as any).sorter,
+                filters: resolvedFilters ?? (baseColumn as any).filters,
+                filterDropdown: resolvedFilterDropdown ?? (baseColumn as any).filterDropdown,
+                filterMode: config.filterMode ?? (baseColumn as any).filterMode,
+                filterSearch: resolveFilterSearch(config) ?? (baseColumn as any).filterSearch,
+                filterMultiple: resolveFilterMultiple(config) ?? (baseColumn as any).filterMultiple,
+                defaultFilteredValue: config.defaultFilteredValue ?? (baseColumn as any).defaultFilteredValue,
+                filteredValue: config.filteredValue ?? (baseColumn as any).filteredValue,
+                filterResetToDefaultFilteredValue:
+                    config.filterResetToDefaultFilteredValue ?? (baseColumn as any).filterResetToDefaultFilteredValue,
+                onFilter: buildFilterPredicate(config) ?? (baseColumn as any).onFilter,
+                defaultSortOrder: config.defaultSortOrder ?? (baseColumn as any).defaultSortOrder,
+                sortDirections: config.sortDirections ?? (baseColumn as any).sortDirections,
+                showSorterTooltip: config.showSorterTooltip ?? (baseColumn as any).showSorterTooltip,
+                onCell: buildColumnOnCell(config, baseColumn) ?? (baseColumn as any).onCell,
+                render: baseRender ? baseRender : (value: unknown) => buildTextOverflowTooltipCell(config, value),
+            };
+        })
+        .filter(Boolean) as ColumnsType<any>;
+};
