@@ -2,6 +2,7 @@ import React from 'react';
 import { Tooltip } from 'antd';
 import { useTranslation } from 'react-i18next';
 import {
+    useDataSourceAppMessage,
     useDataSourceAppModal,
     useDataSourceResolvedBoardParams,
     useDataSourceServices,
@@ -49,6 +50,7 @@ const SqlSourceEditorBody: React.FC<SqlSourceEditorProps & { mode: SqlSourceEdit
     const isZh = i18n.resolvedLanguage?.startsWith('zh') ?? true;
     const { blockedEditTick, editUnlocked, notifyBlockedEdit, toggleEditing, relock } = useSqlSourceEditGuard();
     const modal = useDataSourceAppModal();
+    const message = useDataSourceAppMessage();
     const { apiBase } = useDataSourceServices();
     // 内置 UI 值来源的控件（日期/时间类屏级参数控件）：SQL 不参与运行时，
     // 封闭「数据」页签与运行/预览入口。只有宿主显式声明 valueOrigin='builtin-ui'
@@ -166,12 +168,22 @@ const SqlSourceEditorBody: React.FC<SqlSourceEditorProps & { mode: SqlSourceEdit
         onClose();
     }, [onClose, sourceKey]);
 
+    // 可执行视图永远只读：用户在该视图点「编辑」等于要改内容，
+    // 直接把他带回可编辑的模板视图并给一句提示，避免「解锁了却仍改不动」的困惑。
+    const handleToggleEdit = React.useCallback(() => {
+        if (!editUnlocked && editorState.sqlViewMode === 'executable') {
+            editorState.setSqlViewMode('template');
+            message.info(isZh ? '切换至编辑模式' : 'Switched to edit mode');
+        }
+        toggleEditing();
+    }, [editUnlocked, editorState, isZh, message, toggleEditing]);
+
     useEditorShortcuts({
         editUnlocked,
         handleSave: () => {
             void editorState.handleOk();
         },
-        toggleEditing,
+        toggleEditing: handleToggleEdit,
         visible,
     });
 
@@ -307,7 +319,7 @@ const SqlSourceEditorBody: React.FC<SqlSourceEditorProps & { mode: SqlSourceEdit
             }}
             onSaveAsVersion={(note) => editorState.handleOk({ createVersion: { note } })}
             onSectionChange={handleSectionChange}
-            onToggleEdit={toggleEditing}
+            onToggleEdit={handleToggleEdit}
             open={visible}
             results={results}
             saveLabel={isZh ? '保存' : 'Save'}

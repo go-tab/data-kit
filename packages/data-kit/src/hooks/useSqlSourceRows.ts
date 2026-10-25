@@ -305,7 +305,16 @@ export const useSqlSourceRows = <Row extends Record<string, any>>({
             const forceRefresh = forceRefreshRef.current;
             forceRefreshRef.current = false;
 
-            if (hasMissingTemplateParams || hasDependencyCycle) {
+            /*
+             * 缺参**不再**直接返回空数组。
+             *
+             * 数据源的 `params` 里可能配了默认值（服务端会在请求时补齐），
+             * 前端看不到那份默认值 —— 一旦在这里拦死，就等于把「本该能出数」的卡片
+             * 判成「配错了」，满屏「缺少参数」。让请求发出去，由服务端决定：
+             *   · 有默认值 → 正常返回数据
+             *   · 确实没有 → 返回缺参错误（提示反而更准确）
+             */
+            if (hasDependencyCycle) {
                 return [];
             }
 
@@ -338,7 +347,7 @@ export const useSqlSourceRows = <Row extends Record<string, any>>({
         enabled:
             (useRouteBoundQuery ? Boolean(normalizedApiRoute) : !!datasourceId) &&
             !isInitializing &&
-            !hasMissingTemplateParams &&
+            // 注意不加 `!hasMissingTemplateParams`：前端不知道数据源默认值，不能替服务端下结论
             !hasDependencyCycle,
         placeholderData: (previousData) => previousData,
         staleTime: resolvedCacheTime > 0 ? resolvedCacheTime : 0,
@@ -346,8 +355,9 @@ export const useSqlSourceRows = <Row extends Record<string, any>>({
         retry: false,
     });
     const rows = useMemo(
-        () => (hasMissingTemplateParams || hasDependencyCycle ? EMPTY_ROWS : data ?? EMPTY_ROWS),
-        [data, hasDependencyCycle, hasMissingTemplateParams],
+        // 缺参时不再强行清空：服务端兜底后拿到的数据要正常显示
+        () => (hasDependencyCycle ? EMPTY_ROWS : data ?? EMPTY_ROWS),
+        [data, hasDependencyCycle],
     );
     const missingTemplateParamMessage = formatMissingTemplateParamMessage(missingTemplateParamKeys);
     const dependencyCycleMessage =
