@@ -203,7 +203,8 @@ const SqlSourceEditorBody: React.FC<SqlSourceEditorProps & { mode: SqlSourceEdit
         onApplySnippetDraft: applySnippetSelection,
         onRouteChange: editorState.setApiRoute,
     });
-    const { editShortcut, headerMeta, routeHint, routeOptions, saveShortcut } = useSqlSourceEditorHeaderState({
+    const { editShortcut, headerMeta, routeHint, routeOptions, routePrefix, routePreview, saveShortcut } =
+        useSqlSourceEditorHeaderState({
         apiBase,
         apiRoute: editorState.apiRoute,
         datasourceId: editorState.datasourceId,
@@ -258,6 +259,8 @@ const SqlSourceEditorBody: React.FC<SqlSourceEditorProps & { mode: SqlSourceEdit
         resolvedParams,
         routeHint,
         routeOptions,
+        routePrefix,
+        routePreview,
         setHasSelection,
         visible,
     });

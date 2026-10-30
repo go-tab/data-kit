@@ -23,6 +23,8 @@ export const renderSqlSourceEditorContent = ({
     resolvedParams,
     routeHint,
     routeOptions,
+    routePrefix,
+    routePreview,
     setHasSelection,
     visible,
     onRouteSelect,
@@ -91,6 +93,8 @@ export const renderSqlSourceEditorContent = ({
                 routeReadOnly={editorConfig?.lockApiRoute === true}
                 routeHint={routeHint}
                 routeOptions={routeOptions}
+                routePrefix={routePrefix}
+                routePreview={routePreview}
                 setApiRoute={editorState.setApiRoute}
                 setCacheTimeMs={editorState.setCacheTimeMs}
                 setDatasourceId={editorState.setDatasourceId}

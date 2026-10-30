@@ -47,17 +47,19 @@ export const useSqlSourceEditorHeaderState = ({
     const saveShortcut = React.useMemo(() => (isApplePlatform() ? 'Cmd+S' : 'Ctrl+S'), []);
     const editShortcut = React.useMemo(() => (isApplePlatform() ? 'Option+E' : 'Alt+Q'), []);
     const routeBase = React.useMemo(() => `${apiBase}/data`, [apiBase]);
+    // 接口基址这段是固定前缀：不随数据源保存，只用于把「可编辑的路由标识」补全成真实接口
+    const routePrefix = React.useMemo(() => `${routeBase}/`, [routeBase]);
     const normalizedRoute = React.useMemo(() => normalizeApiRoute(apiRoute), [apiRoute]);
     const routePreview = React.useMemo(
-        () => (normalizedRoute ? `${routeBase}/${normalizedRoute}` : `${routeBase}/<route>`),
-        [normalizedRoute, routeBase],
+        () => (normalizedRoute ? `${routePrefix}${normalizedRoute}` : `${routePrefix}<route>`),
+        [normalizedRoute, routePrefix],
     );
     const routeHint = React.useMemo(
         () =>
             isZh
-                ? `这里保存的是路由标识，不是完整后端 URL。实际接口：${routePreview}`
-                : `This stores a route key, not a full backend URL. Runtime endpoint: ${routePreview}`,
-        [isZh, routePreview],
+                ? `这里保存的是路由标识，不含接口前缀；前缀 ${routePrefix} 由服务地址决定。完整接口：${routePreview}`
+                : `This stores a route key without the endpoint prefix; the "${routePrefix}" prefix comes from the service address. Full endpoint: ${routePreview}`,
+        [isZh, routePrefix, routePreview],
     );
     const headerMeta = React.useMemo(
         () =>
@@ -84,6 +86,8 @@ export const useSqlSourceEditorHeaderState = ({
         headerMeta,
         routeHint,
         routeOptions,
+        routePrefix,
+        routePreview,
         saveShortcut,
     };
 };

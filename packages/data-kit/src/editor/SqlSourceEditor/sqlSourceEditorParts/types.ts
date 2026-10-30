@@ -109,6 +109,10 @@ export interface RenderSqlSourceEditorContentArgs {
     resolvedParams: Record<string, any>;
     routeHint: string;
     routeOptions: SqlEditorSnippetOption[];
+    /** 接口固定前缀（apiBase + /data/）：详情页里与可编辑的路由标识同框展示，但不参与保存 */
+    routePrefix: string;
+    /** 前缀 + 当前路由标识拼出的完整接口地址（展示 / 复制用） */
+    routePreview: string;
     setHasSelection: (value: boolean) => void;
     visible: boolean;
     onRouteSelect: (value: string, option: SqlEditorSnippetOption) => void;
