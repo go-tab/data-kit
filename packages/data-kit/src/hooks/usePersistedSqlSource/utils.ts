@@ -110,6 +110,8 @@ export const buildDraft = ({
         params: parsePersistedSqlSourceParams(snippet?.params),
         revision: toOptionalNumber(snippet?.revision),
         hasPersistedConfig: persistedConfig,
+        // 没有片段却拿到了默认 SQL —— 说明这一槽位还没在库里配置过
+        usingDefaultSql: !snippet?.sql_text && Boolean(defaultSql && defaultSql.trim()),
         meta: mergedMeta,
     };
 };

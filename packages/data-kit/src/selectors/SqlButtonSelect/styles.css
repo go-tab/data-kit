@@ -210,3 +210,20 @@
     border-radius: var(--sql-button-select-pill-radius);
     background: #fbfdff;
 }
+
+/* 「未配置」标记：跟在按钮条末尾，宽度不参与按钮均分(flex 计算只看 button) */
+.sql-button-select__unconfigured {
+    align-self: center;
+    margin-inline-end: 0;
+    margin-inline-start: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    cursor: help;
+    white-space: nowrap;
+}
+
+/* pill 布局靠容器 gap 排间距，不需要额外外边距 */
+.sql-button-select--layout-pill .sql-button-select__unconfigured {
+    margin-inline-start: 0;
+}

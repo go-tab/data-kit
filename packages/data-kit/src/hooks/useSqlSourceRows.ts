@@ -460,6 +460,8 @@ export const useSqlSourceRows = <Row extends Record<string, any>>({
         datasources,
         topicOptions,
         sourceDraft: draft,
+        // 无对应片段、正在用代码里的默认 SQL —— 消费方据此提示「未配置」
+        usingDefaultSql: draft.usingDefaultSql ?? false,
         fetchRows,
         handleSaveSource,
         reloadDatasources,

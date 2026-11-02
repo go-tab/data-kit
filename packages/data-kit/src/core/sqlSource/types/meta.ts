@@ -27,6 +27,15 @@ export interface SqlSourceDraft {
     /** 打开编辑器时的乐观锁版本号。 */
     revision?: number;
     hasPersistedConfig?: boolean;
+    /**
+     * true = 库里没有对应的 SQL 片段，当前 sql 用的是代码里的默认 SQL。
+     *
+     * 这不是错误态：组件照样会把默认 SQL 的结果渲染出来。
+     * 但那份数据是写在代码里的示例值（过去因此坑过人 —— 例如工厂列表显示成
+     * 「天玛智控生产工厂」这类过时名称），所以 UI 必须显式标注「未配置」，
+     * 不能让人把它当成业务真实数据读结论。
+     */
+    usingDefaultSql?: boolean;
 }
 
 /** 保存时附加的动作选项；createVersion 表示保存成功后立即生成版本快照。 */

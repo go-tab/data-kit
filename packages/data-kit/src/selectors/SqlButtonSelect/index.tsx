@@ -186,6 +186,7 @@ export const SqlButtonSelect: React.FC<SqlButtonSelectProps> = ({
             selectedValue={selectedValue}
             style={style}
             tone={tone}
+            usingDefaultSql={Boolean(sourceDraft.usingDefaultSql)}
             width={buttonGroupWidth}
         />
     );
