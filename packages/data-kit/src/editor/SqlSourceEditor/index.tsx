@@ -272,18 +272,22 @@ const SqlSourceEditorBody: React.FC<SqlSourceEditorProps & { mode: SqlSourceEdit
 
     // 标题取数据集的对外身份：名字 + apiRoute（深链 #source= 用的就是 apiRoute，
     // 同一 section 内多个数据集靠它区分）。宿主传了 title 时仍以宿主为准。
+    // hover 提示里带上 sql_snippets 主键 id：apiRoute 只能定位到「哪条取数」，
+    // id 才能直接对应数据库里的片段记录（/sqls 管理、核对清单、SQL 检索都按 id 查）。
     const datasetTitle = React.useMemo(() => {
         const datasetName = editorState.name?.trim();
         const datasetRoute = editorState.apiRoute?.trim();
+        const snippetId = initialSourceDraft.id;
         const heading = editorConfig?.title ?? (datasetName || datasetRoute);
         if (!heading && !datasetRoute) {
             return '';
         }
+        const routeHint = snippetId ? `${datasetRoute} · sql_snippets #${snippetId}` : datasetRoute;
         return (
             <>
                 {heading}
                 {datasetRoute && datasetRoute !== heading ? (
-                    <Tooltip placement="bottomLeft" title={datasetRoute}>
+                    <Tooltip placement="bottomLeft" title={routeHint}>
                         <span
                             style={{
                                 marginInlineStart: 8,
@@ -298,7 +302,7 @@ const SqlSourceEditorBody: React.FC<SqlSourceEditorProps & { mode: SqlSourceEdit
                 ) : null}
             </>
         );
-    }, [editorConfig?.title, editorState.apiRoute, editorState.name]);
+    }, [editorConfig?.title, editorState.apiRoute, editorState.name, initialSourceDraft.id]);
 
     return (
         <SqlSourceEditorLayout
