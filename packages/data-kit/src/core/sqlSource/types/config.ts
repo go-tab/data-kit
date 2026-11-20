@@ -146,6 +146,8 @@ export interface SqlSourceConfigData {
     yAxis?: SqlSourceChartAxisConfig;
     legend?: Record<string, any>;
     tooltip?: Record<string, any>;
+    /** 整图 textStyle（如 fontFamily）：配置驱动图表透传到 option 顶层 */
+    textStyle?: Record<string, any>;
     dataZoom?: Record<string, any> | Array<Record<string, any>>;
     applyConfigAfterBuildOption?: boolean;
     rowKeyField?: string;

@@ -37,6 +37,11 @@ export interface SqlSourceChartSeriesConfig {
         zero?: string;
     };
     color?: string;
+    /** per-item 着色阈值规则：按数组顺序首命中生效；不带 gte 的规则为兜底色。
+        优先于 color 简写；highlight 仍最高优先。 */
+    colorRule?: Array<{ gte?: number; color: string }>;
+    /** 值缺失（null 断点）时的着色；未配时缺失项不着色 */
+    nullColor?: string;
     stack?: string;
     yAxisIndex?: number;
     smooth?: boolean;

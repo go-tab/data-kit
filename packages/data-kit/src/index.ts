@@ -60,6 +60,7 @@ export type {
     SqlSourceColumnCellStyleRule,
     SqlSourceColumnConfig,
     SqlSourceColumnFieldFormat,
+    SqlSourceColumnFieldFormatConfig,
     SqlSourceColumnFormatter,
     SqlSourceColumnSelectedStyle,
     SqlSourceColumnSparklineConfig,

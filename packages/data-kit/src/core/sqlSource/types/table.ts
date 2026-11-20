@@ -12,7 +12,13 @@ export type SqlSourceColumnFormatter =
     | 'delta'
     | 'trendArrow'
     | 'trendArrowPercent';
-export type SqlSourceColumnCellType = 'text' | 'sparkline';
+/**
+ * 单元格渲染类型：text/sparkline 为通用表格原有能力；
+ * tag/percent/progress/pair 为看板表格渲染注册表（状态标签/阈值变色百分比/
+ * 进度条/主值+次值双列），由各看板 resolver 映射到自己的渲染器，
+ * 未识别的类型按 text 兜底，不影响旧消费方。
+ */
+export type SqlSourceColumnCellType = 'text' | 'sparkline' | 'tag' | 'percent' | 'progress' | 'pair';
 export type SqlSourceColumnThemeToken = 'accent' | 'accentText' | 'accentSoftStrong' | 'panelBackground' | 'textMain';
 export type SqlSourceColumnFieldFormatPreset = 'toLocaleString';
 
@@ -158,6 +164,8 @@ export interface SqlSourceColumnConfig {
     suffix?: string;
     headerWrap?: boolean;
     cellType?: SqlSourceColumnCellType;
+    /** cellType='pair' 时的次值字段（如「实际 / 目标」的目标列）；缺省只渲染主值 */
+    subField?: string;
     sparklineSpec?: SqlSourceColumnSparklineConfig;
     selectedStyle?: SqlSourceColumnSelectedStyle;
     style?: {
