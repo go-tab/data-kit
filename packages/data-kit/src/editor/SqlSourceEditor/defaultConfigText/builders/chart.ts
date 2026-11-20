@@ -62,9 +62,10 @@ ${buildCommentBlock([
     '11. 如果某个系列需要直接显示别的字段文案，可给该系列配置 labelField，例如差值标签字段。',
     '12. 如果标签颜色直接来自数据行，可给该系列配置 labelColorField。',
     '13. 如果标签颜色希望按正负值自动判断，可给该系列配置 labelValueField + labelColorRule。',
-    `14. ECharts 配置总览：${DOC_LINKS.echartsOption}`,
-    `15. 坐标轴：${DOC_LINKS.echartsAxis}`,
-    `16. 图例：${DOC_LINKS.echartsLegend}`,
+    '14. preserveNullValues 设为 true 时，SQL 结果里的 NULL/空值保留为折线断点（不绘制），不会转成 0 拉低折线。',
+    `15. ECharts 配置总览：${DOC_LINKS.echartsOption}`,
+    `16. 坐标轴：${DOC_LINKS.echartsAxis}`,
+    `17. 图例：${DOC_LINKS.echartsLegend}`,
 ])}
   // 固定图表标题。留空时沿用外层组件标题。
   "title": ${JSON.stringify(config.title ?? '')},
@@ -108,6 +109,8 @@ ${buildCommentBlock([
   "yAxisName": ${JSON.stringify(config.yAxisName ?? '指标值')},
   // 只在“基于已有 option 再叠加 config”的场景里，控制 series.type 是否覆盖现有类型。
   "allowSeriesTypeOverride": ${JSON.stringify(config.allowSeriesTypeOverride ?? false)},
+  // true 时 NULL/空值保留为折线断点，不转 0（适合执行率等“无数据不伪造”的指标）。
+  "preserveNullValues": ${JSON.stringify(config.preserveNullValues ?? false)},
   // 当前节点高亮配置。
   "highlight": ${formatJsonValue(highlight)},
   // 可选的顶部按钮切换配置。适合少量工厂/部门等单选场景；留空则不显示。

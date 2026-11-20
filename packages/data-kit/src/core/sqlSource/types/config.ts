@@ -138,6 +138,8 @@ export interface SqlSourceConfigData {
     selector?: SqlSourceChartSelectorConfig;
     seriesOption?: Record<string, any>;
     allowSeriesTypeOverride?: boolean;
+    /** true 时系列数值 NULL/空保留为 null（ECharts 折线断点），不转 0；默认 false 维持旧行为。 */
+    preserveNullValues?: boolean;
     series?: SqlSourceChartSeriesConfig[];
     grid?: Record<string, any>;
     xAxis?: SqlSourceChartAxisConfig;
