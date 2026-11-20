@@ -1,4 +1,4 @@
-import { SqlSourceColumnConfig } from '@gobi/data-kit';
+import { buildColumnDisplayValue } from '@gobi/data-kit';
 import { CopyOutlined } from '@ant-design/icons';
 import { Button, Popover } from 'antd';
 import React from 'react';
@@ -16,69 +16,14 @@ import {
 } from '../../textOverflowTooltip';
 import { ExtendedSqlSourceColumnConfig } from './types';
 
-export const formatterMap = {
-    percent: (value: number) => `${value.toFixed(1)}%`,
-    count: (value: number) => value.toLocaleString('zh-CN'),
-    count2: (value: number) => value.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-    day: (value: number) => value.toFixed(1),
-    delta: (value: number) => `${value >= 0 ? '+' : ''}${value.toFixed(1)}%`,
-    trendArrow: (value: number) => (value > 0 ? `↑${value}` : value < 0 ? `↓${Math.abs(value)}` : `${value}`),
-    trendArrowPercent: (value: number) =>
-        value > 0 ? `↑${value.toFixed(1)}%` : value < 0 ? `↓${Math.abs(value).toFixed(1)}%` : `${value.toFixed(1)}%`,
-} satisfies Record<NonNullable<SqlSourceColumnConfig['formatter']>, (value: number) => string>;
-
-export const buildFieldFormatPreset = (fieldFormat: SqlSourceColumnConfig['fieldFormat']) => {
-    if (!fieldFormat) {
-        return undefined;
-    }
-    if (fieldFormat === 'toLocaleString') {
-        return (value: number) => value.toLocaleString('zh-CN');
-    }
-    if (fieldFormat.type === 'toLocaleString') {
-        const locale = fieldFormat.locale || 'zh-CN';
-        const options: Intl.NumberFormatOptions = {};
-        if (fieldFormat.minimumFractionDigits !== undefined)
-            options.minimumFractionDigits = fieldFormat.minimumFractionDigits;
-        if (fieldFormat.maximumFractionDigits !== undefined)
-            options.maximumFractionDigits = fieldFormat.maximumFractionDigits;
-        return (value: number) => value.toLocaleString(locale, options);
-    }
-    return undefined;
-};
-
-export const resolveNumericValue = (value: unknown) => {
-    if (typeof value === 'number') {
-        return Number.isFinite(value) ? value : undefined;
-    }
-    if (typeof value !== 'string') {
-        return undefined;
-    }
-    const normalized = value.trim().replace(/,/g, '');
-    if (!normalized) {
-        return undefined;
-    }
-    const numericText = normalized.endsWith('%') ? normalized.slice(0, -1) : normalized;
-    const numericValue = Number.parseFloat(numericText);
-    return Number.isFinite(numericValue) ? numericValue : undefined;
-};
-
-export const buildColumnDisplayValue = (config: ExtendedSqlSourceColumnConfig, rawValue: unknown) => {
-    if (rawValue === null || rawValue === undefined || (typeof rawValue === 'string' && rawValue.trim() === '')) {
-        return config.emptyText ?? '';
-    }
-    const numericValue = resolveNumericValue(rawValue);
-    const fieldFormat = buildFieldFormatPreset(config.fieldFormat);
-    let displayValue: unknown = rawValue;
-    if (fieldFormat && numericValue !== undefined) {
-        displayValue = fieldFormat(numericValue);
-    } else if (config.formatter) {
-        const formatter = formatterMap[config.formatter];
-        if (formatter && numericValue !== undefined) {
-            displayValue = formatter(numericValue);
-        }
-    }
-    return `${config.prefix ?? ''}${String(displayValue ?? '')}${config.suffix ?? ''}`;
-};
+// 列显示管线（数值解析 / 格式键注册表 / fieldFormat 预设 / 展示值拼装）唯一实现在
+// data-kit，antd 表格与 VTable / RD 看板表格共享；此处保留历史导出名供既有消费方引用。
+export {
+    buildColumnDisplayValue,
+    buildColumnFieldFormatPreset as buildFieldFormatPreset,
+    columnFormatterMap as formatterMap,
+    parseColumnNumeric as resolveNumericValue,
+} from '@gobi/data-kit';
 
 export const buildTextOverflowTooltipCell = (config: ExtendedSqlSourceColumnConfig, rawValue: unknown) => {
     const displayValue = buildColumnDisplayValue(config, rawValue);

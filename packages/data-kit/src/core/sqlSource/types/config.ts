@@ -12,6 +12,7 @@ import type {
     SqlSourceChartOrientation,
     SqlSourceChartSelectorConfig,
     SqlSourceChartSeriesConfig,
+    SqlSourceChartShellConfig,
     SqlSourceChartType,
 } from './chart';
 import type { SqlSourceExportFieldConfig, SqlSourceTableExportConfig } from './export';
@@ -112,14 +113,23 @@ export interface SqlSourceConfigData {
     chartHeight?: number;
     chartWidth?: number | string;
     showChartTitle?: boolean;
+    /** @deprecated 呈现壳键请写 shell.showExpandButton（或 fullscreen.enabled），顶层仅作历史兜底 */
     showExpandButton?: boolean;
+    /** @deprecated 请写 shell.expandTitle（或 fullscreen.title） */
     expandTitle?: string;
+    /** @deprecated 请写 shell.expandedChartHeight（或 fullscreen.height） */
     expandedChartHeight?: number | string;
+    /** @deprecated 请写 shell.downloadImage；与 enableImageDownload 同义，读取序 shell→downloadImage→enableImageDownload */
     downloadImage?: boolean;
+    /** @deprecated 请写 shell.downloadImage（或 downloadImage） */
     enableImageDownload?: boolean;
+    /** @deprecated 请写 shell.imageFileName */
     imageFileName?: string;
+    /** @deprecated 请写 shell.headerPosition */
     chartHeaderPosition?: SqlSourceChartHeaderPosition;
+    /** @deprecated 请写 shell.headerWidth */
     chartHeaderWidth?: number | string;
+    /** @deprecated 请写 shell.legendPlacement */
     legendPlacement?: SqlSourceChartLegendPlacement;
     chartType?: SqlSourceChartType;
     chartOrientation?: SqlSourceChartOrientation;
@@ -153,11 +163,17 @@ export interface SqlSourceConfigData {
     rowKeyField?: string;
     scrollY?: number;
     autoWrapText?: boolean;
+    /** @deprecated VTable 布局键请写 vtable.widthMode，顶层仅作历史兜底（resolveVTableLayoutConfig 统一读取序） */
     widthMode?: 'standard' | 'adaptive';
+    /** @deprecated 请写 vtable.heightMode */
     heightMode?: 'standard' | 'autoHeight';
+    /** @deprecated 请写 vtable.frozenColCount */
     frozenColCount?: number;
+    /** @deprecated 请写 vtable.frozenRowCount */
     frozenRowCount?: number;
+    /** @deprecated 请写 vtable.rightFrozenColCount */
     rightFrozenColCount?: number;
+    /** @deprecated 请写 vtable.bottomFrozenRowCount */
     bottomFrozenRowCount?: number;
     minWidth?: number | string;
     maxWidth?: number | string;
@@ -192,6 +208,8 @@ export interface SqlSourceConfigData {
     };
     antdTable?: SqlSourceAntdTableConfig;
     vtable?: SqlSourceVTableConfig;
+    /** 图表呈现壳命名空间（放大/下载/头部布局 UX 键），优先于顶层历史键 */
+    shell?: SqlSourceChartShellConfig;
     sectionHeight?: number | string;
     sectionTitleFontSize?: number | string;
     sectionTitleColor?: string;

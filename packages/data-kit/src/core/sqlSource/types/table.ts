@@ -186,6 +186,7 @@ export interface SqlSourceColumnConfig {
     cellStyleRules?: SqlSourceColumnCellStyleRule[];
     mergeCell?: boolean;
     columns?: SqlSourceColumnConfig[];
+    /** @deprecated 列分组子列请写 columns（契约主键），children 仅作历史别名兜底（resolveColumnChildren 统一读取序） */
     children?: SqlSourceColumnConfig[];
     hideColumnsSubHeader?: boolean;
 }

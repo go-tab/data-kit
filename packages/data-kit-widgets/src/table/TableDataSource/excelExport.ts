@@ -1,4 +1,5 @@
 import type { SqlSourceColumnConfig } from '@gobi/data-kit';
+import { resolveColumnChildren } from '@gobi/data-kit';
 import type { ColumnsType } from 'antd/es/table';
 import { buildColumnDisplayValue } from './runtime';
 
@@ -193,7 +194,7 @@ const flattenConfigColumns = (columns?: SqlSourceColumnConfig[], parentTitle = '
         const key = column.key || column.dataIndex || String(index);
         const title = column.title || key;
         const titlePath = parentTitle ? `${parentTitle} / ${title}` : title;
-        const children = column.columns || column.children;
+        const children = resolveColumnChildren(column);
         if (Array.isArray(children) && children.length > 0) {
             return flattenConfigColumns(children, titlePath);
         }

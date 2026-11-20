@@ -37,13 +37,18 @@ export type {
     DataSourceSourceOutputVariable
 } from './adapters';
 export {
-    PAGE_REFRESH_INTERVAL_MS, buildDefaultSqlSourceMeta,
+    PAGE_REFRESH_INTERVAL_MS, buildColumnDisplayValue,
+    buildColumnFieldFormatPreset, buildDefaultSqlSourceMeta,
+    columnFormatterMap,
     getPageRefreshTargetCount,
     getPublicLoadErrorMessage,
     isPageRefreshRunning,
     mergeSqlSourceMeta,
-    normalizeApiRoute, registerPageRefreshTarget,
+    normalizeApiRoute, parseColumnNumeric, registerPageRefreshTarget,
+    resolveChartShellConfig,
+    resolveColumnChildren,
     resolveSqlSourceTableExportConfig,
+    resolveVTableLayoutConfig,
     runPageRefreshQueue,
     runSqlSourceEvent,
     unregisterPageRefreshTarget
@@ -56,6 +61,7 @@ export type {
     SqlSourceChartHighlightConfig,
     SqlSourceChartSelectorConfig,
     SqlSourceChartSeriesConfig,
+    SqlSourceChartShellConfig,
     SqlSourceChartType,
     SqlSourceColumnCellStyleRule,
     SqlSourceColumnConfig,

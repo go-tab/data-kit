@@ -60,3 +60,19 @@ export interface SqlSourceChartSelectorConfig {
     defaultValue?: string;
     layout?: SqlSourceChartSelectorLayout;
 }
+
+/** 图表呈现壳命名空间：放大/下载按钮与头部布局等 UX 壳键，与图表语义键分离。
+    读取序 shell.* → fullscreen.*（放大壳历史命名空间）→ 顶层历史键（deprecated），
+    统一由 resolveChartShellConfig 解析。 */
+export interface SqlSourceChartShellConfig {
+    showExpandButton?: boolean;
+    expandButtonText?: string;
+    expandTitle?: string;
+    expandedChartHeight?: number | string;
+    expandedWidth?: number | string;
+    downloadImage?: boolean;
+    imageFileName?: string;
+    headerPosition?: SqlSourceChartHeaderPosition;
+    headerWidth?: number | string;
+    legendPlacement?: SqlSourceChartLegendPlacement;
+}

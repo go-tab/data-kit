@@ -63,9 +63,10 @@ ${buildCommentBlock([
     '12. 如果标签颜色直接来自数据行，可给该系列配置 labelColorField。',
     '13. 如果标签颜色希望按正负值自动判断，可给该系列配置 labelValueField + labelColorRule。',
     '14. preserveNullValues 设为 true 时，SQL 结果里的 NULL/空值保留为折线断点（不绘制），不会转成 0 拉低折线。',
-    `15. ECharts 配置总览：${DOC_LINKS.echartsOption}`,
-    `16. 坐标轴：${DOC_LINKS.echartsAxis}`,
-    `17. 图例：${DOC_LINKS.echartsLegend}`,
+    '15. 呈现壳键（放大/下载/标题区布局）推荐写 shell.* 命名空间（如 shell.showExpandButton / shell.downloadImage / shell.headerPosition）；模板里的顶层历史键与 fullscreen.* 仍兼容，读取序 shell.* → fullscreen.* → 顶层。',
+    `16. ECharts 配置总览：${DOC_LINKS.echartsOption}`,
+    `17. 坐标轴：${DOC_LINKS.echartsAxis}`,
+    `18. 图例：${DOC_LINKS.echartsLegend}`,
 ])}
   // 固定图表标题。留空时沿用外层组件标题。
   "title": ${JSON.stringify(config.title ?? '')},

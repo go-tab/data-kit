@@ -1,4 +1,5 @@
 import type { SqlSourceColumnConfig, SqlSourceColumnTextOverflowTooltipConfig } from '@gobi/data-kit';
+import { resolveColumnChildren } from '@gobi/data-kit';
 
 export const DEFAULT_TEXT_OVERFLOW_TOOLTIP_SHOW_DELAY = 180;
 export const DEFAULT_TEXT_OVERFLOW_TOOLTIP_HIDE_DELAY = 90;
@@ -64,7 +65,7 @@ export const findTextOverflowTooltipColumn = (
         if (getColumnDataField(column) === field && normalizeTextOverflowTooltipConfig(column.textOverflowTooltip)) {
             return column;
         }
-        const childColumn = findTextOverflowTooltipColumn(column.columns || column.children, field);
+        const childColumn = findTextOverflowTooltipColumn(resolveColumnChildren(column), field);
         if (childColumn) {
             return childColumn;
         }
