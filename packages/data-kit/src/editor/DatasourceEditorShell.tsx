@@ -14,6 +14,7 @@ import {
     buildSqlSourceEditorHashValue,
     claimSqlSourceEditorHash,
     isSqlSourceEditorHashForSource,
+    isSqlSourceEditorOpen,
     writeSqlSourceEditorHash,
 } from './SqlSourceEditor/deepLink';
 
@@ -343,6 +344,11 @@ export const DatasourceEditorShell: React.FC<DatasourceEditorShellProps> = ({
                 return;
             }
             if (openedFromDeepLinkRef.current) {
+                return;
+            }
+            // 同 source 已有编辑器在屏：这次 hashchange 只是它切页签/视图时的更新广播,
+            // 不是新的深链打开请求(认领只对相同 hash 值去重,页签一变就拦不住),跳过。
+            if (isSqlSourceEditorOpen(sourceKey)) {
                 return;
             }
             // 认领失败 = 已有其他同 sourceKey 的 shell 响应过这次深链,跳过

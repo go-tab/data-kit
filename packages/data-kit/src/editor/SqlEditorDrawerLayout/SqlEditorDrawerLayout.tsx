@@ -185,6 +185,11 @@ export const SqlEditorDrawerLayout: React.FC<SqlEditorDrawerLayoutProps> = ({
             closable={!hideHeader}
             afterOpenChange={handleAfterOpenChange}
             placement="right"
+            /* 开合即显：编辑器是高频调试入口，右侧滑入/遮罩渐隐动画只增加等待感。
+               motionName 置空 = rc-motion 走无动画分支（afterOpenChange 照常触发）；
+               antd Drawer 把 rest 展开在默认 motion 之后，这里传入即覆盖。 */
+            motion={{ motionName: '' }}
+            maskMotion={{ motionName: '' }}
             size={width as any}
             styles={{
                 section: {

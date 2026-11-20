@@ -21,6 +21,8 @@ import { useEditorShortcuts } from './sqlSourceEditorParts/useEditorShortcuts';
 import { useSqlEditorTopControlsState } from '../SqlEditorTopControls/useSqlEditorTopControlsState';
 import {
     clearSqlSourceEditorHash,
+    markSqlSourceEditorClosed,
+    markSqlSourceEditorOpen,
     readSqlSourceEditorHash,
     writeSqlSourceEditorHash,
 } from './deepLink';
@@ -107,6 +109,17 @@ const SqlSourceEditorBody: React.FC<SqlSourceEditorProps & { mode: SqlSourceEdit
         setHasSelection(false);
         relock();
     }, [relock, resolveInitialSection, sourceKey, visible]);
+
+    // 在屏登记：同页同 sourceKey 可能嵌套多层编辑器壳(面板外壳 + 组件自带),
+    // 本编辑器切页签会广播新 hash 值,其他壳的深链监听靠这份登记识别
+    // 「更新广播」与「新打开请求」,避免重复弹出第二个抽屉。
+    React.useEffect(() => {
+        if (!visible || !sourceKey) {
+            return;
+        }
+        markSqlSourceEditorOpen(sourceKey);
+        return () => markSqlSourceEditorClosed(sourceKey);
+    }, [sourceKey, visible]);
 
     React.useEffect(() => {
         if (!visible || !sourceKey) {

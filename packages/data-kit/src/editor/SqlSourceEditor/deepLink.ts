@@ -113,3 +113,31 @@ export const clearSqlSourceEditorHash = (sourceKey: string | undefined) => {
 
 export const isSqlSourceEditorHashForSource = (sourceKey: string | undefined) =>
     Boolean(sourceKey && readSqlSourceEditorHash().sourceKey === sourceKey);
+
+// 在屏编辑器登记（按 sourceKey 引用计数）：编辑器内部切页签/视图也会广播 hashchange，
+// 同页同 source 的其他 shell（如面板外壳 DatasourceFrame 嵌套组件自带编辑器）
+// 不能把这种「更新」当成新的深链请求再开一个抽屉——认领机制只对相同 hash 值去重，
+// 页签一变 hash 值就变，拦不住。登记后：已有在屏编辑器 → 其他 shell 一律跳过。
+const openEditorSourceCounts = new Map<string, number>();
+
+export const markSqlSourceEditorOpen = (sourceKey: string | undefined) => {
+    if (!sourceKey) {
+        return;
+    }
+    openEditorSourceCounts.set(sourceKey, (openEditorSourceCounts.get(sourceKey) ?? 0) + 1);
+};
+
+export const markSqlSourceEditorClosed = (sourceKey: string | undefined) => {
+    if (!sourceKey) {
+        return;
+    }
+    const next = (openEditorSourceCounts.get(sourceKey) ?? 0) - 1;
+    if (next > 0) {
+        openEditorSourceCounts.set(sourceKey, next);
+    } else {
+        openEditorSourceCounts.delete(sourceKey);
+    }
+};
+
+export const isSqlSourceEditorOpen = (sourceKey: string | undefined) =>
+    Boolean(sourceKey && (openEditorSourceCounts.get(sourceKey) ?? 0) > 0);
