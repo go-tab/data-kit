@@ -4,13 +4,14 @@ import { DownloadOutlined, ExpandOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import {
     getPublicLoadErrorMessage,
+    resolveVTableLayoutConfig,
     SourceDescriptionHint,
     useDataSourceAppMessage,
     useRegisterDataSourceManagedParams,
     type DataSourceAdapters,
 } from '@gobi/data-kit';
 import type { ColumnsType, TableProps } from 'antd/es/table';
-import { applyTableColumnConfig, resolveAntdTableRowStyle, triggerTableRowEvent } from './runtime';
+import { applyTableColumnConfig, resolveAntdTableRowStyle, resolveMergeSelectedCellRecords, triggerTableRowEvent } from './runtime';
 import { downloadTableAsXlsx } from './excelExport';
 import { buildTableRowExportPayload, resolveTableRowExportFields, resolveTableRowSharedExportFields } from './rowExport';
 import { resolveTableEmptyText } from '../emptyState';
@@ -22,10 +23,12 @@ interface TableContentProps<Row extends Record<string, unknown>> {
     hasConfiguredSource?: boolean;
     loading: boolean;
     loadError?: string | null;
+    onRowClick?: (record: Row, rowIndex?: number) => void;
     pagination?: TableProps<Row>['pagination'];
     params: Record<string, any>;
     rows: Row[];
     scroll: { x?: number | string; y?: number | string };
+    selectedRowMatch?: (record: Row) => boolean;
     sourceDraft: { description?: string; meta?: { config?: any; event?: any } };
     tableKey: string;
 }
@@ -48,10 +51,12 @@ export function TableContent<Row extends Record<string, unknown>>({
     hasConfiguredSource,
     loading,
     loadError,
+    onRowClick,
     pagination,
     params,
     rows,
     scroll,
+    selectedRowMatch,
     sourceDraft,
     tableKey,
 }: TableContentProps<Row>) {
@@ -59,6 +64,9 @@ export function TableContent<Row extends Record<string, unknown>>({
     const message = useDataSourceAppMessage();
     const [fullscreenOpen, setFullscreenOpen] = React.useState(false);
     const [currentDataRows, setCurrentDataRows] = React.useState<Row[]>(rows);
+    // 当前页实际渲染行集（排序/过滤/分页后），mergeCell 合并组与选中扩展以此为基准
+    const [currentPageRows, setCurrentPageRows] = React.useState<Row[] | undefined>(undefined);
+    const [currentPageSize, setCurrentPageSize] = React.useState<number | undefined>(undefined);
     const [selectedRowKey, setSelectedRowKey] = React.useState<React.Key | undefined>();
     const tableConfig = sourceDraft.meta?.config || {};
     const antdTableConfig = (tableConfig as any).antdTable || {};
@@ -78,9 +86,86 @@ export function TableContent<Row extends Record<string, unknown>>({
     const hasTitle = Boolean(tableConfig.title);
     const useFloatingDescriptionHint = hasDescription && !hasTitle;
     const descriptionHintNode = hasDescription ? <SourceDescriptionHint description={sourceDraft.description} placement="topRight" /> : undefined;
+    const resolvedPagination = React.useMemo<TableProps<Row>['pagination']>(() => {
+        if (pagination !== undefined) {
+            return pagination;
+        }
+        return antdTableConfig.pagination ?? false;
+    }, [antdTableConfig.pagination, pagination]);
+    // 布局映射：autoWrapText → 列 ellipsis=false + 换行 CSS；widthMode:'adaptive' → tableLayout:'auto'
+    const autoWrapText = tableConfig.autoWrapText === true;
+    const layoutConfig = resolveVTableLayoutConfig(tableConfig);
+    const resolvedTableLayout =
+        antdTableConfig.tableLayout ?? tableConfig.tableLayout ?? (layoutConfig.widthMode === 'adaptive' ? 'auto' : 'fixed');
+    // 初始页容量切片对齐 antd 初始页：受控 pageSize / 非受控 defaultPageSize；
+    // 条数切换后跟 onChange 回传的实际页容量（antd 内部 pageSize 跨 rows 更新保持）
+    const resolvedPageSize =
+        resolvedPagination && typeof resolvedPagination === 'object'
+            ? currentPageSize ?? resolvedPagination.pageSize ?? resolvedPagination.defaultPageSize ?? 10
+            : undefined;
+    const displayRows = React.useMemo(() => {
+        if (currentPageRows) {
+            return currentPageRows;
+        }
+        return resolvedPageSize ? rows.slice(0, resolvedPageSize) : rows;
+    }, [currentPageRows, resolvedPageSize, rows]);
+    const buildFallbackRowKey = React.useCallback(
+        (record: Record<string, unknown>) =>
+            JSON.stringify(record, (_key, value) => (typeof value === 'object' && value !== null ? value : value)),
+        [],
+    );
+    const computeBaseRowKey = React.useCallback(
+        (record: Record<string, unknown>) => {
+            const rowKeyField = tableConfig.rowKeyField;
+            return (
+                (rowKeyField && (record as Record<string, any>)?.[rowKeyField]) ||
+                (record as Record<string, any>)?.key ||
+                (record as Record<string, any>)?.id ||
+                `${tableKey}-${buildFallbackRowKey(record || {})}`
+            );
+        },
+        [buildFallbackRowKey, tableConfig.rowKeyField, tableKey],
+    );
+    // rowKeyField 允许重复值（VTable 按行索引容忍，如 supplier 维 label_sort 落在物料级行上）；
+    // antd/React 要求 key 唯一，否则行事件/className 更新丢失。按 rows 快照对重复 key 追加出现序号。
+    const rowKeyMap = React.useMemo(() => {
+        const map = new WeakMap<object, string>();
+        const seen = new Map<string, number>();
+        for (const row of rows) {
+            if (!row || typeof row !== 'object') {
+                continue;
+            }
+            const base = String(computeBaseRowKey(row as Record<string, unknown>));
+            const occurrence = seen.get(base) ?? 0;
+            seen.set(base, occurrence + 1);
+            map.set(row, occurrence === 0 ? base : `${base}~dup${occurrence}`);
+        }
+        return map;
+    }, [computeBaseRowKey, rows]);
+    const resolveTableRowKey = React.useCallback(
+        (record: Record<string, unknown>) =>
+            (record && rowKeyMap.get(record)) || computeBaseRowKey(record || {}),
+        [computeBaseRowKey, rowKeyMap],
+    );
+    const isRowSelected = React.useCallback(
+        (record: Record<string, unknown>) =>
+            (selectedRowMatch ? selectedRowMatch((record || {}) as Row) : false) ||
+            (selectedRowKey !== undefined && resolveTableRowKey(record || {}) === selectedRowKey),
+        [resolveTableRowKey, selectedRowKey, selectedRowMatch],
+    );
+    // mergeCell 选中着色 cell 粒度：含选中行的合并 run 仅首行 td（合并单元格本体）挂类
+    const mergeSelectedCells = React.useMemo(
+        () => resolveMergeSelectedCellRecords(displayRows, tableConfig.columns, isRowSelected),
+        [displayRows, isRowSelected, tableConfig.columns],
+    );
     const renderedColumns = React.useMemo(
-        () => applyTableColumnConfig(columns, tableConfig.columns, rows),
-        [columns, rows, tableConfig.columns],
+        () =>
+            applyTableColumnConfig(columns, tableConfig.columns, rows, {
+                mergeRows: displayRows,
+                autoWrapText,
+                mergeSelectedCells,
+            }),
+        [autoWrapText, columns, displayRows, mergeSelectedCells, rows, tableConfig.columns],
     );
     const rowExportFields = React.useMemo(() => resolveTableRowExportFields(tableConfig), [tableConfig]);
     const rowSharedExportFields = React.useMemo(() => resolveTableRowSharedExportFields(tableConfig), [tableConfig]);
@@ -95,6 +180,7 @@ export function TableContent<Row extends Record<string, unknown>>({
     const autoSelectFirstRow = tableConfig.autoSelectFirstRow === true || tableConfig.defaultSelectedRow === 'first';
     React.useEffect(() => {
         setCurrentDataRows(rows);
+        setCurrentPageRows(undefined);
     }, [rows]);
     const resolvedScrollX = React.useMemo(() => {
         if (tableConfig.scrollX !== undefined) {
@@ -107,29 +193,20 @@ export function TableContent<Row extends Record<string, unknown>>({
 
         return widthSum > 0 ? widthSum : scroll.x;
     }, [renderedColumns, scroll.x, tableConfig.scrollX]);
-    const buildFallbackRowKey = React.useCallback(
-        (record: Record<string, unknown>) =>
-            JSON.stringify(record, (_key, value) => (typeof value === 'object' && value !== null ? value : value)),
-        [],
-    );
-    const resolveTableRowKey = React.useCallback(
-        (record: Record<string, unknown>) => {
-            const rowKeyField = tableConfig.rowKeyField;
-            return (
-                (rowKeyField && (record as Record<string, any>)?.[rowKeyField]) ||
-                (record as Record<string, any>)?.key ||
-                (record as Record<string, any>)?.id ||
-                `${tableKey}-${buildFallbackRowKey(record || {})}`
-            );
-        },
-        [buildFallbackRowKey, tableConfig.rowKeyField, tableKey],
-    );
     const resolveRowClassName = React.useCallback(
-        (record: Record<string, unknown>) =>
-            selectedRowKey !== undefined && resolveTableRowKey(record || {}) === selectedRowKey
-                ? 'report-ant-table-row--selected'
-                : '',
-        [resolveTableRowKey, selectedRowKey],
+        (record: Record<string, unknown>) => {
+            const classNames: string[] = [];
+            if (selectedRowKey !== undefined && resolveTableRowKey(record || {}) === selectedRowKey) {
+                classNames.push('report-ant-table-row--selected');
+            }
+            // 板级外部选中态只染命中行；合并单元格选中着色走 cell 粒度
+            // qm-merge-cell-selected（composeOnCellWithRowSpan），组内兄弟行不随染
+            if (selectedRowMatch && selectedRowMatch((record || {}) as Row)) {
+                classNames.push('qm-row-selected');
+            }
+            return classNames.join(' ');
+        },
+        [resolveTableRowKey, selectedRowKey, selectedRowMatch],
     );
     const headerHeight = hasTitle ? 57 : 0;
     const rowHeight = toNumber(tableConfig.tableRowHeight) ?? 39;
@@ -189,12 +266,13 @@ export function TableContent<Row extends Record<string, unknown>>({
     const handleRowClick = React.useCallback(
         (record: Record<string, unknown>, rowIndex?: number) => {
             syncRowSelection(record, rowIndex);
+            onRowClick?.((record || {}) as Row, rowIndex);
             void triggerTableRowEvent(sourceDraft.meta?.event, record, params, adapters).catch((error) => {
                 console.error('Failed to execute table row event:', error);
                 message.error(String(error?.message || error));
             });
         },
-        [adapters, message, params, sourceDraft.meta?.event, syncRowSelection],
+        [adapters, message, onRowClick, params, sourceDraft.meta?.event, syncRowSelection],
     );
     React.useEffect(() => {
         if (!autoSelectFirstRow || loading || rows.length === 0) {
@@ -298,22 +376,19 @@ export function TableContent<Row extends Record<string, unknown>>({
         ],
     );
     const tableClassName = React.useMemo(
-        () => `report-ant-table ${tableConfig.tableHoverBgColor ? 'report-ant-table--custom-hover' : ''}`,
-        [tableConfig.tableHoverBgColor],
+        () =>
+            `report-ant-table ${tableConfig.tableHoverBgColor ? 'report-ant-table--custom-hover' : ''} ${autoWrapText ? 'report-ant-table--wrap' : ''}`,
+        [autoWrapText, tableConfig.tableHoverBgColor],
     );
     const fullscreenTableClassName = React.useMemo(
         () => `${tableClassName} report-ant-table--fullscreen`,
         [tableClassName],
     );
-    const resolvedPagination = React.useMemo<TableProps<Row>['pagination']>(() => {
-        if (pagination !== undefined) {
-            return pagination;
-        }
-        return antdTableConfig.pagination ?? false;
-    }, [antdTableConfig.pagination, pagination]);
     const handleTableChange: TableProps<Row>['onChange'] = React.useCallback(
-        (_pagination, _filters, _sorter, extra) => {
+        (paginationArg, _filters, _sorter, extra) => {
+            setCurrentPageSize(paginationArg?.pageSize);
             setCurrentDataRows((extra.currentDataSource as Row[]) || rows);
+            setCurrentPageRows((extra.currentDataSource as Row[]) || undefined);
         },
         [rows],
     );
@@ -438,7 +513,7 @@ export function TableContent<Row extends Record<string, unknown>>({
                     pagination={resolvedPagination}
                     size={antdTableConfig.tableSize ?? tableConfig.tableSize ?? 'small'}
                     loading={loading}
-                    tableLayout={antdTableConfig.tableLayout ?? tableConfig.tableLayout ?? 'fixed'}
+                    tableLayout={resolvedTableLayout}
                     scroll={resolvedScroll}
                     onChange={handleTableChange}
                     rowKey={resolveTableRowKey}
@@ -470,7 +545,7 @@ export function TableContent<Row extends Record<string, unknown>>({
                         pagination={resolvedPagination}
                         size={antdTableConfig.tableSize ?? tableConfig.tableSize ?? 'small'}
                         loading={loading}
-                        tableLayout={antdTableConfig.tableLayout ?? tableConfig.tableLayout ?? 'fixed'}
+                        tableLayout={resolvedTableLayout}
                         scroll={fullscreenScroll}
                         onChange={handleTableChange}
                         rowKey={resolveTableRowKey}

@@ -11,8 +11,9 @@ import { normalizeApiRoute } from '../../core/sqlSource';
  * - own：当前数据源自己产出的变量（对其它组件才是共享变量）
  * - self：宿主组件自持状态参数（React state，不在页面变量池；当前 SQL 未引用）
  * - cycle：自引用回路（self → self，本组件自己产出、自身 SQL 又消费）
+ * - identity：登录身份变量（__* 保留键，宿主从登录态注入；发布态由服务端覆盖）
  */
-type ParamOriginKind = 'cycle' | 'local' | 'own' | 'self' | 'shared';
+type ParamOriginKind = 'cycle' | 'identity' | 'local' | 'own' | 'self' | 'shared';
 
 interface ParamOriginInfo {
     kind: ParamOriginKind;
@@ -94,11 +95,19 @@ const originTagStyle: React.CSSProperties = {
 
 const ORIGIN_TAG_COLORS: Record<ParamOriginKind, string> = {
     cycle: 'volcano',
+    identity: 'geekblue',
     local: 'gold',
     own: 'green',
     self: 'purple',
     shared: 'blue',
 };
+
+/** 身份变量生产方 sourceId（宿主看板从登录态注入，与后端 subjectparams 键契约对应） */
+const SUBJECT_PARAM_SOURCE_ID = 'auth/subject';
+
+/** 身份保留键判定：__ 前缀或生产方声明为登录身份 */
+const isSubjectParam = (key: string, producer?: string) =>
+    key.startsWith('__') || producer === SUBJECT_PARAM_SOURCE_ID;
 
 /** 生产方缩略标识：boards/quality-v2/qm2/category-table → qm2/category-table */
 const shortSourceId = (sourceId?: string) => {
@@ -119,6 +128,11 @@ const OriginTag: React.FC<{ info: ParamOriginInfo; isZh: boolean }> = ({ info, i
         hint = isZh
             ? `该变量由当前数据源自身产出${owner ? `（${owner}）` : ''}：对其它组件它是共享变量，对当前组件它就是自身产出。本 SQL 不应回引它，否则会变成自引用并反复触发本组件查询。`
             : 'Produced by this data source itself: shared for other components, own output here. Do not consume it in the same SQL.';
+    } else if (kind === 'identity') {
+        label = isZh ? '身份' : 'Identity';
+        hint = isZh
+            ? '登录身份变量（__* 保留键）：由宿主从登录态注入页面变量池，供开发态预览。发布态运行时服务端会用真实身份无条件覆盖客户端同名键，模拟值不可能生效；匿名访问不注入身份变量。'
+            : 'Login identity variable (__* reserved key): injected from the session for dev preview. At runtime the server overrides client values with the real identity; mock values never take effect.';
     } else if (kind === 'shared') {
         label = ownerLabel ? `${isZh ? '共享' : 'Shared'} · ${ownerLabel}` : isZh ? '共享' : 'Shared';
         hint = isZh
@@ -278,6 +292,11 @@ export const useDataTabParamReference = ({
             const trigger = provenance?.trigger;
             // 生产方：store 登记优先；页面只能靠触发链声明推出（如 section01.selected.*）
             const producer = provenance?.owner || trigger?.sourceId;
+            // 身份变量优先判定：不参与自引用/循环检测（服务端注入，非组件产出）
+            if (isSubjectParam(key, producer)) {
+                map[key] = { kind: 'identity', owner: producer || SUBJECT_PARAM_SOURCE_ID, trigger };
+                return;
+            }
             const isOwnProducer = Boolean(
                 producer && normalizedSourceRoute && normalizeApiRoute(producer) === normalizedSourceRoute,
             );

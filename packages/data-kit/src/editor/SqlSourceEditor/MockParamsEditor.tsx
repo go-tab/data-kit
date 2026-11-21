@@ -41,6 +41,8 @@ const stringifyValue = (value: unknown) => {
  * 管理端「模拟参数」编辑器（持久化在 sql_snippets.params）。
  * 数据 API 视角（未挂载看板页面）下，用它给 ${para.*} 模板预设测试值；
  * 真实页面参数由看板页面的全局参数组件提供，运行时可在面板顶部切换取值来源。
+ * 支持预设 __* 身份保留键（开发态预览“以某部门/角色看数”）；
+ * 发布态运行时服务端会注入真实身份并覆盖这些模拟值。
  */
 export const MockParamsEditor: React.FC<MockParamsEditorProps> = ({
     isZh,
@@ -54,6 +56,7 @@ export const MockParamsEditor: React.FC<MockParamsEditorProps> = ({
     const usedSet = React.useMemo(() => new Set(usedKeys), [usedKeys]);
     const entries = React.useMemo(() => Object.entries(value || {}), [value]);
     const missingSet = React.useMemo(() => new Set(missingKeys), [missingKeys]);
+    const hasSubjectKeys = React.useMemo(() => entries.some(([key]) => key.startsWith('__')), [entries]);
 
     const emit = React.useCallback(
         (rows: Array<[string, any]>) => {
@@ -84,6 +87,22 @@ export const MockParamsEditor: React.FC<MockParamsEditorProps> = ({
 
     return (
         <div style={panelStyle}>
+            {hasSubjectKeys ? (
+                <div
+                    style={{
+                        background: '#eff6ff',
+                        borderBottom: '1px solid #bfdbfe',
+                        color: '#1e40af',
+                        fontSize: 12,
+                        lineHeight: 1.6,
+                        padding: '4px 10px',
+                    }}
+                >
+                    {isZh
+                        ? '身份变量（__*）仅供开发态预览“以某部门/角色看数”；发布态运行时服务端会注入真实身份并无条件覆盖这里的模拟值。'
+                        : 'Identity keys (__*) are dev-preview only: at runtime the server injects the real identity and overrides these mock values.'}
+                </div>
+            ) : null}
             {entries.length === 0 ? (
                 <div style={{ color: '#8c8c8c', fontSize: 13, padding: '14px 12px', textAlign: 'center' }}>
                     {isZh ? '暂无模拟参数，可点击下方按钮按 SQL 占位符一键补齐' : 'No mock params; fill them from SQL placeholders below'}
@@ -92,12 +111,13 @@ export const MockParamsEditor: React.FC<MockParamsEditorProps> = ({
                 entries.map(([key, item], index) => {
                     const isUsed = usedSet.has(key);
                     const isMissing = missingSet.has(key);
+                    const isSubjectKey = key.startsWith('__');
                     return (
                         <div
                             key={`${key || 'empty'}-${index}`}
                             style={{
                                 alignItems: 'center',
-                                background: isUsed ? '#f0fdf4' : isMissing ? '#fff7ed' : '#fff',
+                                background: isSubjectKey ? '#eff6ff' : isUsed ? '#f0fdf4' : isMissing ? '#fff7ed' : '#fff',
                                 borderBottom: index === entries.length - 1 ? 'none' : '1px solid #f0f0f0',
                                 display: 'grid',
                                 gap: 8,
@@ -105,14 +125,24 @@ export const MockParamsEditor: React.FC<MockParamsEditorProps> = ({
                                 padding: '8px 10px',
                             }}
                         >
-                            <Input
-                                disabled={readOnly}
-                                placeholder={isZh ? '参数名' : 'param key'}
-                                size="small"
-                                status={key && !isUsed ? undefined : key ? undefined : 'error'}
-                                value={key}
-                                onChange={(event) => updateRow(index, event.target.value, item)}
-                            />
+                            <Tooltip
+                                title={
+                                    isSubjectKey
+                                        ? isZh
+                                            ? '身份保留键：发布态由服务端注入真实身份并覆盖此模拟值'
+                                            : 'Reserved identity key: overridden by the real server-side identity at runtime'
+                                        : ''
+                                }
+                            >
+                                <Input
+                                    disabled={readOnly}
+                                    placeholder={isZh ? '参数名' : 'param key'}
+                                    size="small"
+                                    status={key && !isUsed ? undefined : key ? undefined : 'error'}
+                                    value={key}
+                                    onChange={(event) => updateRow(index, event.target.value, item)}
+                                />
+                            </Tooltip>
                             <Input
                                 disabled={readOnly}
                                 placeholder={isZh ? '模拟值（测试期预设）' : 'mock value'}

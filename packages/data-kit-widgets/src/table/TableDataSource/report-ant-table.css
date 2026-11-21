@@ -26,6 +26,12 @@
     background: var(--report-table-hover-bg, #f0f7ff) !important;
 }
 
+/* autoWrapText 布局映射：单元格换行（配合列 ellipsis=false） */
+.report-ant-table--wrap .ant-table-tbody > tr > td {
+    white-space: normal;
+    word-break: break-word;
+}
+
 .report-ant-table .ant-table-tbody > tr.report-ant-table-row--selected > td {
     background: var(--report-table-selected-bg, #bfdbfe) !important;
     color: var(--report-table-selected-color, #0f172a) !important;

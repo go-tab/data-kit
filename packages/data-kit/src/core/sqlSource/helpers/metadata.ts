@@ -100,6 +100,8 @@ export const mergeSqlSourceConfig = (...configs: Array<SqlSourceConfigData | und
                 const result: SqlSourceConfigData = {
                     ...current,
                     ...config,
+                    // 渲染器命名空间逐键深合并：在线空对象/部分键不得吞掉默认侧其余键（同 vtable 语义）
+                    antdTable: mergeShape(current.antdTable, config.antdTable),
                     compareItemsShape: mergeShape(current.compareItemsShape, config.compareItemsShape),
                     compareItemsLayout: mergeShape(current.compareItemsLayout, config.compareItemsLayout),
                     exportConfig: mergeShape(current.exportConfig, config.exportConfig),

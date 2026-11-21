@@ -31,9 +31,14 @@ export interface SqlSourceAntdTableConfig {
     pagination?:
         | false
         | {
+              /** 受控页容量：antd mergeProps 以 props 压内部态，会锁死条数切换器；初值请用 defaultPageSize */
               pageSize?: number;
+              defaultPageSize?: number;
+              pageSizeOptions?: Array<number | string>;
+              size?: 'small' | 'medium' | 'middle' | 'large';
               hideOnSinglePage?: boolean;
-              showSizeChanger?: boolean;
+              /** antd6 允许传 SelectProps 定制切换器下拉 */
+              showSizeChanger?: boolean | object;
           };
 }
 

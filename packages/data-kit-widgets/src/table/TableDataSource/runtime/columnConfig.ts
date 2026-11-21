@@ -6,6 +6,7 @@ import { buildTextOverflowTooltipCell } from './displayValue';
 import { resolveColumnSorter } from './sorter';
 import { resolveColumnFilters, resolveFilterSearch, resolveFilterMultiple, buildFilterPredicate, buildTableFilterDropdown } from './filter';
 import { buildColumnOnCell } from './cellStyle';
+import { buildMergeCellRowSpanMaps, composeOnCellWithRowSpan } from './mergeCell';
 
 export const resolveColumnWidth = (column: ColumnsType<any>[number], config?: SqlSourceColumnConfig) => {
     if (typeof config?.width === 'number' && Number.isFinite(config.width)) {
@@ -57,14 +58,27 @@ export const applyTableColumnConfig = (
     columns: ColumnsType<any>,
     configColumns?: SqlSourceColumnConfig[],
     rows: Array<Record<string, unknown>> = [],
+    options?: {
+        mergeRows?: Array<Record<string, unknown>>;
+        autoWrapText?: boolean;
+        mergeSelectedCells?: Map<string, Set<Record<string, unknown>>>;
+    },
 ) => {
-    if (!configColumns?.length) return columns;
+    if (!configColumns?.length) {
+        // autoWrapText 布局映射：无在线列配置时也要关掉业务预设列的 ellipsis
+        return options?.autoWrapText
+            ? (columns.map((column) => ({ ...column, ellipsis: false })) as ColumnsType<any>)
+            : columns;
+    }
 
     const baseColumnMap = new Map(columns.map((column) => [getColumnKey(column), column]));
+    // mergeCell 合并组按当前实际渲染行集计算（分页时为本页行，页边界自然截断）
+    const mergeSpanMaps = buildMergeCellRowSpanMaps(options?.mergeRows ?? rows, configColumns);
 
     return (configColumns as ExtendedSqlSourceColumnConfig[])
         .filter((config) => config.visible !== false)
-        .map((config) => {
+        .map((rawConfig) => {
+            const config = options?.autoWrapText ? { ...rawConfig, ellipsis: false } : rawConfig;
             const baseColumn = baseColumnMap.get(config.key);
             const resolvedFilters = resolveColumnFilters(config, rows);
             const resolvedFilterDropdown = buildTableFilterDropdown(config, resolvedFilters);
@@ -90,7 +104,11 @@ export const applyTableColumnConfig = (
                     defaultSortOrder: config.defaultSortOrder,
                     sortDirections: config.sortDirections,
                     showSorterTooltip: config.showSorterTooltip,
-                    onCell: buildColumnOnCell(config),
+                    onCell: composeOnCellWithRowSpan(
+                        buildColumnOnCell(config),
+                        mergeSpanMaps.get(config.key),
+                        options?.mergeSelectedCells?.get(config.key),
+                    ),
                     render: (value: unknown) => buildTextOverflowTooltipCell(config, value),
                 };
             }
@@ -119,7 +137,11 @@ export const applyTableColumnConfig = (
                 defaultSortOrder: config.defaultSortOrder ?? (baseColumn as any).defaultSortOrder,
                 sortDirections: config.sortDirections ?? (baseColumn as any).sortDirections,
                 showSorterTooltip: config.showSorterTooltip ?? (baseColumn as any).showSorterTooltip,
-                onCell: buildColumnOnCell(config, baseColumn) ?? (baseColumn as any).onCell,
+                onCell: composeOnCellWithRowSpan(
+                    buildColumnOnCell(config, baseColumn) ?? (baseColumn as any).onCell,
+                    mergeSpanMaps.get(config.key),
+                    options?.mergeSelectedCells?.get(config.key),
+                ),
                 render: baseRender ? baseRender : (value: unknown) => buildTextOverflowTooltipCell(config, value),
             };
         })

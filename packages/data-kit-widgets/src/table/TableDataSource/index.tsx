@@ -19,9 +19,12 @@ export function TableDataSource<Row extends Record<string, unknown>>({
     columns,
     defaultMeta,
     defaultSql,
+    onRowClick,
+    onRowsChange,
     pagination,
     params,
     scroll,
+    selectedRowMatch,
 }: TableDataSourceProps<Row>) {
     const { t, i18n } = useTranslation();
     const adapters = useDataSourceAdapters();
@@ -69,6 +72,10 @@ export function TableDataSource<Row extends Record<string, unknown>>({
         }),
         [tableConfig.maxWidth, tableConfig.minWidth, tableConfig.tableAlign, tableConfig.tableWidth],
     );
+
+    React.useEffect(() => {
+        onRowsChange?.(rows);
+    }, [onRowsChange, rows]);
 
     React.useEffect(() => {
         if (rows.length > 0) {
@@ -120,10 +127,12 @@ export function TableDataSource<Row extends Record<string, unknown>>({
                 hasConfiguredSource={(!editingEnabled && Boolean(binding)) || datasourceId !== undefined}
                 loading={loading}
                 loadError={loadError}
+                onRowClick={onRowClick}
                 pagination={pagination}
                 params={params}
                 rows={rows}
                 scroll={scroll}
+                selectedRowMatch={selectedRowMatch}
                 sourceDraft={sourceDraft}
                 tableKey={binding.apiRoute}
                 adapters={adapters}
