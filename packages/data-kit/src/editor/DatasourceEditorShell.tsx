@@ -8,7 +8,7 @@ import {
     isPageRefreshRunning,
     runPageRefreshQueue,
 } from '../core/pageRefreshQueue';
-import type { SqlSourceSectionKey } from './SqlSourceEditor/SectionTabs';
+import type { SqlSourceSectionKey } from './SqlSourceEditor/tabs/SectionTabs';
 import { copyTextToClipboard } from './SqlSourceEditor/SqlResultsPanel/helpers';
 import {
     buildSqlSourceEditorHashValue,

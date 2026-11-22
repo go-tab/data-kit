@@ -1,7 +1,7 @@
 import { Modal, Spin } from 'antd';
 import React from 'react';
 import { loadMonacoEditor } from './monacoRuntime';
-import { defineUbuntuInkTheme } from './sqlCodeEditorParts/theme';
+import { defineUbuntuInkTheme } from '../sqlCodeEditorParts/theme';
 
 type MonacoDiffEditorComponent = (typeof import('@monaco-editor/react'))['DiffEditor'];
 

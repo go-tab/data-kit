@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { buildMetaFromEditor, validateEventScript } from '../metaDraft';
+import { buildMetaFromEditor, validateEventScript } from '../state/metaDraft';
 import { normalizeApiRoute } from '../../../core/sqlSource';
 import type { SqlSourceDraft, SqlSourceMeta, SqlSourceSaveOptions } from '../../../core/sqlSource';
 import type { SqlSourceEditorConfig } from '../types';

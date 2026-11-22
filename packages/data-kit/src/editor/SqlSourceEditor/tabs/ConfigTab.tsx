@@ -1,11 +1,11 @@
 import { ExportOutlined, UpOutlined } from '@ant-design/icons';
 import { Alert, Popover, Tag } from 'antd';
 import React, { useMemo } from 'react';
-import { useDataSourceExportVariableOwners } from '../../adapters';
-import { parseSqlSourceConfigText, type SqlSourceKind } from '../../core/sqlSource';
-import { SqlSourceThreePaneLayout } from './ReferenceSidebar';
-import { ConfigReferenceWiki } from './ReferenceSidebar/ConfigReferenceWiki';
-import { SqlCodeEditor } from './SqlCodeEditor';
+import { useDataSourceExportVariableOwners } from '../../../adapters';
+import { parseSqlSourceConfigText, type SqlSourceKind } from '../../../core/sqlSource';
+import { SqlSourceThreePaneLayout } from '../ReferenceSidebar';
+import { ConfigReferenceWiki } from '../ReferenceSidebar/ConfigReferenceWiki';
+import { SqlCodeEditor } from '../monaco/SqlCodeEditor';
 
 interface ConfigTabProps {
     controlKind?: string;

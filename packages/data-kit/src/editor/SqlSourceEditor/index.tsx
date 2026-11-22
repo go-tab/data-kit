@@ -10,7 +10,7 @@ import {
 } from '../../adapters';
 import { extractTemplateParamKeys } from '../../core/sqlSource';
 import { useSqlSourceEditGuard } from '../SqlSourceEditGuard';
-import type { SqlSourceSectionKey } from './SectionTabs';
+import type { SqlSourceSectionKey } from './tabs/SectionTabs';
 import { SQL_EDITOR_DRAWER_DEFAULT_WIDTH } from '../SqlEditorDrawerLayout';
 import { SqlSourceEditorLayout } from './SqlSourceEditorLayout';
 import {
@@ -26,10 +26,10 @@ import {
     readSqlSourceEditorHash,
     writeSqlSourceEditorHash,
 } from './deepLink';
-import { useApplySqlSourceSnippetSelection } from './useApplySqlSourceSnippetSelection';
-import { useSqlSourceEditor } from './useSqlSourceEditor';
-import { useSqlSourceEditorHeaderState } from './useSqlSourceEditorHeaderState';
-import { useSqlSourceSnippetSelection } from './useSqlSourceSnippetSelection';
+import { useApplySqlSourceSnippetSelection } from './state/useApplySqlSourceSnippetSelection';
+import { useSqlSourceEditor } from './state/useSqlSourceEditor';
+import { useSqlSourceEditorHeaderState } from './state/useSqlSourceEditorHeaderState';
+import { useSqlSourceSnippetSelection } from './state/useSqlSourceSnippetSelection';
 import { SqlVersionView } from '../SqlVersionDrawer';
 import type { SqlSourceEditorMode, SqlSourceEditorProps } from './types';
 

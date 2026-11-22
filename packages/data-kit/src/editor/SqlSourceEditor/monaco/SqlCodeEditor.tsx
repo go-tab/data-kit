@@ -1,7 +1,7 @@
 import React from 'react';
-import { defineUbuntuInkTheme } from './sqlCodeEditorParts/theme';
-import { useSqlCodeEditorLifecycle } from './sqlCodeEditorParts/useSqlCodeEditorLifecycle';
-import type { SqlEditorRunRequest } from './types';
+import { defineUbuntuInkTheme } from '../sqlCodeEditorParts/theme';
+import { useSqlCodeEditorLifecycle } from '../sqlCodeEditorParts/useSqlCodeEditorLifecycle';
+import type { SqlEditorRunRequest } from '../types';
 
 interface SqlCodeEditorProps {
     active: boolean;

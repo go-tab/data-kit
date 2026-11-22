@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Empty, Input, Modal, Popover, Segmented, Select, Spin, Tooltip, Typography, message } from 'antd';
 import { ArrowLeftOutlined, CloseOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import { useDataSourceServices } from '../../adapters';
-import { loadMonacoEditor } from '../SqlSourceEditor/monacoRuntime';
+import { loadMonacoEditor } from '../SqlSourceEditor/monaco/monacoRuntime';
 import { defineUbuntuInkTheme } from '../SqlSourceEditor/sqlCodeEditorParts/theme';
 
 type MonacoDiffEditorComponent = (typeof import('@monaco-editor/react'))['DiffEditor'];

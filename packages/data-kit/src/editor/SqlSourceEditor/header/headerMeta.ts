@@ -1,4 +1,4 @@
-import { resolveSqlSourceTableExportConfig, type SqlSourceConfigData, type SqlSourceKind } from '../../core/sqlSource';
+import { resolveSqlSourceTableExportConfig, type SqlSourceConfigData, type SqlSourceKind } from '../../../core/sqlSource';
 
 export interface SqlSourceEditorHeaderMeta {
     apiRoute?: string;

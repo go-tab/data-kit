@@ -1,4 +1,4 @@
-import { buildConfigText } from '../metaDraft';
+import { buildConfigText } from '../state/metaDraft';
 import type { SqlSourceDraft } from '../../../core/sqlSource';
 import type { SqlSourceEditorConfig } from '../types';
 

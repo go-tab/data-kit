@@ -1,5 +1,5 @@
 import React from 'react';
-import { loadMonacoEditor } from '../monacoRuntime';
+import { loadMonacoEditor } from '../monaco/monacoRuntime';
 import type { SqlEditorRunRequest } from '../types';
 import { defineUbuntuInkTheme } from './theme';
 

@@ -1,7 +1,7 @@
 import React from 'react';
-import type { SqlSnippetRecord } from '../../core/sqlSource';
-import { loadSqlSourceReferenceData } from '../../hooks/sqlSourceReferenceCache';
-import type { SqlEditorSnippetOption } from '../SqlEditorTopControls/types';
+import type { SqlSnippetRecord } from '../../../core/sqlSource';
+import { loadSqlSourceReferenceData } from '../../../hooks/sqlSourceReferenceCache';
+import type { SqlEditorSnippetOption } from '../../SqlEditorTopControls/types';
 
 interface UseSqlSourceSnippetSelectionProps {
     isZh: boolean;

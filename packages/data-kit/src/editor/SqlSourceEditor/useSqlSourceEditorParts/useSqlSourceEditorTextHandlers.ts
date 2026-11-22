@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { buildConfigText, buildEventText, parseConfigText, validateEventScript } from '../metaDraft';
+import { buildConfigText, buildEventText, parseConfigText, validateEventScript } from '../state/metaDraft';
 import type { SqlSourceMeta } from '../../../core/sqlSource';
 import type { SqlSourceEditorConfig } from '../types';
 

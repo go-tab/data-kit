@@ -1,7 +1,7 @@
 import React from 'react';
 import { EditOutlined, EyeOutlined } from '@ant-design/icons';
 import { Button, Modal, Typography } from 'antd';
-import { SqlCodeEditor } from '../../editor/SqlSourceEditor/SqlCodeEditor';
+import { SqlCodeEditor } from '../../editor/SqlSourceEditor/monaco/SqlCodeEditor';
 
 interface DescriptionFieldProps {
     value: string;

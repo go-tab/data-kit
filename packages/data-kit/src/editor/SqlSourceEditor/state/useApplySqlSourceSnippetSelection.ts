@@ -1,7 +1,7 @@
 import React from 'react';
-import { normalizeApiRoute, type SqlSnippetRecord } from '../../core/sqlSource';
-import { loadSqlSnippetById } from '../../hooks/sqlSourceReferenceCache';
-import { toOptionalNumber } from '../SqlEditorTopControls/snippetOptions';
+import { normalizeApiRoute, type SqlSnippetRecord } from '../../../core/sqlSource';
+import { loadSqlSnippetById } from '../../../hooks/sqlSourceReferenceCache';
+import { toOptionalNumber } from '../../SqlEditorTopControls/snippetOptions';
 
 interface UseApplySqlSourceSnippetSelectionProps {
     setApiRoute: (value: string) => void;

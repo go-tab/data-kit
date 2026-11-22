@@ -1,8 +1,8 @@
 import { Alert, Input, Typography } from 'antd';
 import React from 'react';
-import type { SqlSourceKind } from '../../core/sqlSource';
-import { SqlSourceThreePaneLayout } from './ReferenceSidebar';
-import { EventReferenceWiki } from './ReferenceSidebar/EventReferenceWiki';
+import type { SqlSourceKind } from '../../../core/sqlSource';
+import { SqlSourceThreePaneLayout } from '../ReferenceSidebar';
+import { EventReferenceWiki } from '../ReferenceSidebar/EventReferenceWiki';
 
 interface EventTabProps {
     kind?: SqlSourceKind;

@@ -1,8 +1,8 @@
 import React from 'react';
 import type { SqlSourceSaveOptions } from '../../core/sqlSource';
 import { SqlEditorDrawerLayout } from '../SqlEditorDrawerLayout';
-import { HeaderTitle } from './HeaderTitle';
-import type { SqlSourceSectionKey } from './SectionTabs';
+import { HeaderTitle } from './header/HeaderTitle';
+import type { SqlSourceSectionKey } from './tabs/SectionTabs';
 import type { SqlSourceEditorConfig, SqlSourceEditorMode } from './types';
 
 interface SqlSourceEditorLayoutProps {

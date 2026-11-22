@@ -1,7 +1,7 @@
 import type React from 'react';
 import type { SqlSourceKind } from '../../../core/sqlSource';
 import type { SqlEditorSnippetOption } from '../../SqlEditorTopControls/types';
-import type { SqlSourceSectionKey } from '../SectionTabs';
+import type { SqlSourceSectionKey } from '../tabs/SectionTabs';
 
 // 主编辑区两种视图:模板(带 ${param} 占位,可编辑) / 可执行 SQL(参数已替换,只读)
 export type SqlEditorSqlViewMode = 'template' | 'executable';

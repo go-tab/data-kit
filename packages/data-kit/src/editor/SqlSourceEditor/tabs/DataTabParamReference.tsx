@@ -1,8 +1,8 @@
 import { CodeOutlined, CopyOutlined, LinkOutlined, SyncOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import { Button, Space, Tag, Tooltip, message as antdMessage } from 'antd';
 import React from 'react';
-import type { DataSourceBoardParamProvenance, DataSourceBoardParamTriggerInfo } from '../../adapters';
-import { normalizeApiRoute } from '../../core/sqlSource';
+import type { DataSourceBoardParamProvenance, DataSourceBoardParamTriggerInfo } from '../../../adapters';
+import { normalizeApiRoute } from '../../../core/sqlSource';
 
 /**
  * 参数行来源标签：

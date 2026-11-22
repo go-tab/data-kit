@@ -5,8 +5,8 @@ import {
     type SqlSourceEventConfig,
     type SqlSourceKind,
     type SqlSourceMeta,
-} from '../../core/sqlSource';
-import { buildDefaultConfigText } from './defaultConfigText';
+} from '../../../core/sqlSource';
+import { buildDefaultConfigText } from '../defaultConfigText';
 
 interface BuildConfigTextOptions {
     defaultConfigText?: string;

@@ -12,7 +12,7 @@ import {
 } from '@ant-design/icons';
 import { Button, Dropdown, Input, Modal, Space, Tooltip, Typography, theme } from 'antd';
 import React from 'react';
-import type { SqlSourceSectionKey } from './SectionTabs';
+import type { SqlSourceSectionKey } from '../tabs/SectionTabs';
 
 // 经典软盘轮廓:上方写保护口 + 下方标签,与工具栏其它线性图标保持一致。
 const FloppySaveIcon: React.FC = () => (

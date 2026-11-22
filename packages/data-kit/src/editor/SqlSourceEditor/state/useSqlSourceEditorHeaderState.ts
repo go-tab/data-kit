@@ -1,7 +1,7 @@
 import React from 'react';
-import { normalizeApiRoute, SqlSourceKind, SqlSourceTopicOption, type SqlSnippetRecord } from '../../core/sqlSource';
-import { toOptionalNumber, useSqlEditorSnippetOptions } from '../SqlEditorTopControls/snippetOptions';
-import { buildSqlSourceEditorHeaderMeta } from './headerMeta';
+import { normalizeApiRoute, SqlSourceKind, SqlSourceTopicOption, type SqlSnippetRecord } from '../../../core/sqlSource';
+import { toOptionalNumber, useSqlEditorSnippetOptions } from '../../SqlEditorTopControls/snippetOptions';
+import { buildSqlSourceEditorHeaderMeta } from '../header/headerMeta';
 
 const isApplePlatform = () => {
     if (typeof window === 'undefined') {

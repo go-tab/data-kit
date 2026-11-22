@@ -1,7 +1,7 @@
 import { InfoCircleOutlined } from '@ant-design/icons';
 import { AutoComplete, theme, Tooltip, Typography } from 'antd';
 import React from 'react';
-import type { SqlEditorSnippetOption } from '../SqlEditorTopControls/types';
+import type { SqlEditorSnippetOption } from '../../SqlEditorTopControls/types';
 
 interface DetailsRouteFieldProps {
     apiRoute: string;

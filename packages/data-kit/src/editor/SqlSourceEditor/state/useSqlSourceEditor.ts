@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDataSourceAppMessage, useDataSourceResolvedBoardParams } from '../../adapters';
-import { extractSqlParamKeys, type SqlSourceDraft, type SqlSourceMeta } from '../../core/sqlSource';
-import { useSqlExecution } from '../../hooks/useSqlExecution';
+import { useDataSourceAppMessage, useDataSourceResolvedBoardParams } from '../../../adapters';
+import { extractSqlParamKeys, type SqlSourceDraft, type SqlSourceMeta } from '../../../core/sqlSource';
+import { useSqlExecution } from '../../../hooks/useSqlExecution';
 import { buildEventText } from './metaDraft';
-import type { SqlEditorSqlViewMode } from './sqlSourceEditorParts/types';
-import type { SqlSourceEditorConfig } from './types';
-import { resolveConfigText } from './useSqlSourceEditorParts/resolveConfigText';
-import { useSqlSourceEditorActions } from './useSqlSourceEditorParts/useSqlSourceEditorActions';
+import type { SqlEditorSqlViewMode } from '../sqlSourceEditorParts/types';
+import type { SqlSourceEditorConfig } from '../types';
+import { resolveConfigText } from '../useSqlSourceEditorParts/resolveConfigText';
+import { useSqlSourceEditorActions } from '../useSqlSourceEditorParts/useSqlSourceEditorActions';
 
 interface UseSqlSourceEditorProps {
     visible: boolean;

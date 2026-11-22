@@ -1,7 +1,7 @@
-import { ConfigTab } from '../ConfigTab';
-import { DataTab } from '../DataTab';
-import { DetailsTab } from '../DetailsTab';
-import { EventTab } from '../EventTab';
+import { ConfigTab } from '../tabs/ConfigTab';
+import { DataTab } from '../tabs/DataTab';
+import { DetailsTab } from '../tabs/DetailsTab';
+import { EventTab } from '../tabs/EventTab';
 import type { RenderSqlSourceEditorContentArgs } from './types';
 
 export const renderSqlSourceEditorContent = ({

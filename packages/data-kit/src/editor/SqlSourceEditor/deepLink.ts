@@ -1,4 +1,4 @@
-import type { SqlSourceSectionKey } from './SectionTabs';
+import type { SqlSourceSectionKey } from './tabs/SectionTabs';
 
 const sourceParam = 'source';
 const tabParam = 'tab';

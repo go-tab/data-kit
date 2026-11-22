@@ -1,7 +1,7 @@
 import { AutoComplete, Card, Input, InputNumber, Select, theme } from 'antd';
 import React from 'react';
-import type { SqlEditorSnippetOption } from '../SqlEditorTopControls/types';
-import { DescriptionField } from '../../description/SqlSourceDescription/DescriptionField';
+import type { SqlEditorSnippetOption } from '../../SqlEditorTopControls/types';
+import { DescriptionField } from '../../../description/SqlSourceDescription/DescriptionField';
 import { DetailsRouteField } from './DetailsTabRouteField';
 
 interface DetailsTabProps {
