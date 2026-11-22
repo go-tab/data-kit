@@ -3,7 +3,8 @@ import { Button, Card, Modal, Space, Spin, Table, Tooltip } from 'antd';
 import { DownloadOutlined, ExpandOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import {
-    getPublicLoadErrorMessage,
+    classifyLoadError,
+    LOAD_ERROR_TONE_COLORS,
     resolveVTableLayoutConfig,
     SourceDescriptionHint,
     useDataSourceAppMessage,
@@ -74,7 +75,8 @@ export function TableContent<Row extends Record<string, unknown>>({
     const fullscreenConfig = (tableConfig as any).fullscreen || {};
     const excelEnabled = excelConfig.enabled === true;
     const fullscreenEnabled = fullscreenConfig.enabled === true;
-    const publicLoadError = getPublicLoadErrorMessage(i18n.resolvedLanguage);
+    /* 错误分类呈现：暂无权限/数据库连接失败/缺参…替代笼统爆红，title 挂补充说明。 */
+    const loadErrorClassification = classifyLoadError(loadError, i18n.resolvedLanguage);
     const hasResolvedSource = hasConfiguredSource ?? datasourceId !== undefined;
     const resolvedEmptyText = resolveTableEmptyText({
         emptyText: antdTableConfig.emptyText || tableConfig.emptyText,
@@ -483,12 +485,13 @@ export function TableContent<Row extends Record<string, unknown>>({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#cf1322',
+                    color: loadErrorClassification ? LOAD_ERROR_TONE_COLORS[loadErrorClassification.tone] : '#cf1322',
                     fontSize: 13,
                     fontWeight: 500,
                 }}
+                title={loadErrorClassification?.detail}
             >
-                {publicLoadError}
+                {loadErrorClassification?.label ?? loadError}
             </div>
         );
     }

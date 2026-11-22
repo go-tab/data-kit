@@ -39,10 +39,12 @@ export type {
 export {
     PAGE_REFRESH_INTERVAL_MS, buildColumnDisplayValue,
     buildColumnFieldFormatPreset, buildDefaultSqlSourceMeta,
+    classifyLoadError,
     columnFormatterMap,
     getPageRefreshTargetCount,
     getPublicLoadErrorMessage,
     isPageRefreshRunning,
+    LOAD_ERROR_TONE_COLORS,
     mergeSqlSourceMeta,
     normalizeApiRoute, parseColumnNumeric, registerPageRefreshTarget,
     resolveChartShellConfig,
@@ -54,6 +56,7 @@ export {
     unregisterPageRefreshTarget
 } from './core';
 export type {
+    LoadErrorClassification, LoadErrorKind, LoadErrorTone,
     PageRefreshQueueResult, PageRefreshTarget, SqlSnippetBinding,
     SqlSnippetRecord,
     SqlSourceAlign,

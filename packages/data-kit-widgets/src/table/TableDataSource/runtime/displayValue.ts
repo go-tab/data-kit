@@ -93,11 +93,14 @@ export const buildTextOverflowTooltipCell = (config: ExtendedSqlSourceColumnConf
             content,
             mouseEnterDelay: tooltipConfig.showDelay / 1000,
             mouseLeaveDelay: tooltipConfig.hideDelay / 1000,
-            overlayInnerStyle: {
-                background: TEXT_OVERFLOW_TOOLTIP_BACKGROUND,
-                border: TEXT_OVERFLOW_TOOLTIP_BORDER,
-                borderRadius: 5,
-                boxShadow: '0 12px 32px rgba(15, 23, 42, 0.28)',
+            /* antd6 语义化样式：overlayInnerStyle 已弃用，内层容器样式走 styles.container */
+            styles: {
+                container: {
+                    background: TEXT_OVERFLOW_TOOLTIP_BACKGROUND,
+                    border: TEXT_OVERFLOW_TOOLTIP_BORDER,
+                    borderRadius: 5,
+                    boxShadow: '0 12px 32px rgba(15, 23, 42, 0.28)',
+                },
             },
             placement: tooltipConfig.placement,
             trigger: 'hover',

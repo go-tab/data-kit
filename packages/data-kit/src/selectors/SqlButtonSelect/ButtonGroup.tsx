@@ -2,6 +2,7 @@
 // data fetching stay in the parent so theme/layout tweaks stay isolated here.
 import { Tag, Tooltip } from 'antd';
 import React from 'react';
+import { classifyLoadError } from '../../core/loadErrorClassification';
 import type { SelectControlOption } from '../selectControlRuntime';
 
 interface SqlButtonSelectButtonGroupProps {
@@ -98,7 +99,7 @@ export const SqlButtonSelectButtonGroup: React.FC<SqlButtonSelectButtonGroupProp
 
         {!loading && options.length === 0 ? (
             <div className="sql-button-select__empty">
-                {loadError ? (isZh ? '数据加载失败' : 'Failed to load data') : isZh ? '暂无按钮数据' : 'No options'}
+                {loadError ? classifyLoadError(loadError, isZh ? 'zh' : 'en')?.label : isZh ? '暂无按钮数据' : 'No options'}
             </div>
         ) : null}
     </div>
