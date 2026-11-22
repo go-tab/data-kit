@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     useDataSourceBoardRuntimeMode,
+    useDataSourcePageScope,
     useDataSourceResolvedBoardParams,
     useDataSourceServices,
     useDataSourceSourceConsumptionCycle,
 } from '../adapters';
 import { registerPageRefreshTarget, unregisterPageRefreshTarget, type PageRefreshTarget } from '../core/pageRefreshQueue';
+import { removeBoardSourceStatus, reportBoardSourceStatus } from '../core/boardRefreshStatus';
 import { SqlSnippetBinding, SqlSourceDraft, SqlSourceKind, SqlSourceMeta } from '../core/sqlSource';
 import { usePersistedSqlSource } from './usePersistedSqlSource';
 import { defaultSqlSourceCacheTimeMs, normalizeSqlSourceCacheTimeMs } from './usePersistedSqlSource/utils';
@@ -295,6 +297,7 @@ export const useSqlSourceRows = <Row extends Record<string, any>>({
 
     const {
         data,
+        dataUpdatedAt,
         isLoading: loading,
         isFetching,
         error: queryError,
@@ -429,7 +432,7 @@ export const useSqlSourceRows = <Row extends Record<string, any>>({
         });
     }, [forceFetchTick, isInitializing, refetch]);
 
-    // 全页刷新队列:强制刷新(跳过服务端缓存);查询失败时抛错,由队列中断后续任务
+    // 全页刷新队列:强制刷新(跳过服务端缓存);查询失败时抛错,由队列按失败语义处置
     const refreshForPageQueue = useCallback(async () => {
         forceRefreshRef.current = true;
         const result = await refetch({
@@ -445,10 +448,39 @@ export const useSqlSourceRows = <Row extends Record<string, any>>({
         label: draft.name || binding?.name || normalizedApiRoute || kind,
         refresh: refreshForPageQueue,
     };
+    // 页面作用域：多标签保活时刷新只命中本面板；无作用域（独立嵌入壳）退化为全局登记
+    const pageScope = useDataSourcePageScope();
     useEffect(() => {
-        const registrationId = registerPageRefreshTarget(() => pageRefreshTargetRef.current);
+        const registrationId = registerPageRefreshTarget(() => pageRefreshTargetRef.current, pageScope);
         return () => unregisterPageRefreshTarget(registrationId);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    // 新鲜度上报：供顶栏刷新状态/编辑器新鲜度块/发布面时间戳只读消费。
+    // 同一 apiRoute 多实例合并为一条（最新胜出）；无页面作用域不登记。
+    const sourceStatusId = normalizedApiRoute || draft.apiRoute || draft.name || kind;
+    const sourceStatusLabel = draft.name || binding?.name || normalizedApiRoute || kind;
+    const sourceErrorMessage = queryError ? formatSourceError(queryError) : undefined;
+    useEffect(() => {
+        if (!pageScope) {
+            return;
+        }
+        reportBoardSourceStatus(pageScope, sourceStatusId, {
+            label: sourceStatusLabel,
+            dataUpdatedAt: dataUpdatedAt || undefined,
+            errorMessage: sourceErrorMessage,
+            fetching: isFetching,
+            cacheTimeMs: resolvedCacheTime,
+            routeBound: useRouteBoundQuery,
+        });
+    }, [pageScope, sourceStatusId, sourceStatusLabel, dataUpdatedAt, sourceErrorMessage, isFetching, resolvedCacheTime, useRouteBoundQuery]);
+    useEffect(() => {
+        if (!pageScope) {
+            return;
+        }
+        return () => removeBoardSourceStatus(pageScope, sourceStatusId);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pageScope, sourceStatusId]);
 
     return {
         rows,
@@ -462,6 +494,10 @@ export const useSqlSourceRows = <Row extends Record<string, any>>({
         sourceDraft: draft,
         // 无对应片段、正在用代码里的默认 SQL —— 消费方据此提示「未配置」
         usingDefaultSql: draft.usingDefaultSql ?? false,
+        // 新鲜度观测：最近取数成功时间戳（0=尚未成功）/是否正在取数/服务端缓存 TTL
+        dataUpdatedAt,
+        isFetching,
+        cacheTimeMs: resolvedCacheTime,
         fetchRows,
         handleSaveSource,
         reloadDatasources,

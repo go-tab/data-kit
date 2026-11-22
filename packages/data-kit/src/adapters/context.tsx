@@ -136,6 +136,18 @@ export const useDataSourceBoardRuntimeMode = () => {
     return useRuntimeMode();
 };
 
+/**
+ * 页面作用域（当前面板路由）：宿主未注入时恒返回 undefined，
+ * 刷新队列/自动刷新状态退化为全局语义（不影响运行）。
+ */
+const noopUsePageScope = () => undefined;
+
+export const useDataSourcePageScope = (): string | undefined => {
+    const adapters = useDataSourceAdapters();
+    const usePageScope = adapters.boardRuntime.usePageScope ?? noopUsePageScope;
+    return usePageScope();
+};
+
 export const useDataSourceResolvedBoardParams = (
     params: Record<string, any> = {},
     includeManagedParams = false,

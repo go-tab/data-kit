@@ -126,6 +126,12 @@ export interface DataSourceBoardRuntimeAdapter {
     ) => Record<string, any>;
     useRuntimeMode: () => DataSourceBoardRuntimeMode;
     /**
+     * 页面作用域（当前面板路由 pathname）：全页刷新队列与自动刷新状态
+     * 按它隔离，多标签保活时不刷到隐藏看板。未注入时返回 undefined，
+     * 退化为全局队列语义（独立嵌入壳/非看板页）。
+     */
+    usePageScope?: () => string | undefined;
+    /**
      * 页面级依赖图：上报 sourceId 消费的参数键并检测循环依赖。
      * 返回环路径（如 ['A','B','A']），无环返回 null。
      * options.register=false 时只检测不上报（编辑器预览场景）。

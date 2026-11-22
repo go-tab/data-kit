@@ -1,7 +1,7 @@
 import { CopyOutlined, EyeOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons';
 import { Dropdown, Tag, type MenuProps } from 'antd';
 import React from 'react';
-import { getDataSourceAppMessage, useDataSourceSourceOutputVariables } from '../adapters/context';
+import { getDataSourceAppMessage, useDataSourcePageScope, useDataSourceSourceOutputVariables } from '../adapters/context';
 import type { DataSourceSourceOutputVariable } from '../adapters/types';
 import {
     getPageRefreshTargetCount,
@@ -227,15 +227,16 @@ const buildSourceRouteItem = (isZh: boolean, sourceKey: string | undefined): Men
           ]
         : [];
 
-// 全页刷新:队列串行执行页面上所有已登记取数组件的强制刷新,
+// 全页刷新:队列串行执行本面板已登记取数组件的强制刷新,
 // 不并发、两条查询间隔 0.5s、前一个成功后才启动下一个;失败即中断。
-const runWholePageRefresh = async (isZh: boolean) => {
-    if (isPageRefreshRunning()) {
+// scopeKey 限定当前面板:多标签保活时不误刷隐藏看板(无作用域时保持全局语义)。
+const runWholePageRefresh = async (isZh: boolean, scopeKey?: string) => {
+    if (isPageRefreshRunning(scopeKey)) {
         getDataSourceAppMessage().info(isZh ? '刷新页面正在进行中,请稍候' : 'Page refresh is already running');
         return;
     }
 
-    const total = getPageRefreshTargetCount();
+    const total = getPageRefreshTargetCount(scopeKey);
     if (total === 0) {
         getDataSourceAppMessage().warning(isZh ? '当前页面没有可刷新的数据组件' : 'No refreshable data components on this page');
         return;
@@ -244,7 +245,7 @@ const runWholePageRefresh = async (isZh: boolean) => {
     getDataSourceAppMessage().info(
         isZh ? `开始刷新页面:共 ${total} 个查询,将逐个执行` : `Refreshing page: ${total} queries, one by one`,
     );
-    const result = await runPageRefreshQueue();
+    const result = await runPageRefreshQueue({ scopeKey });
     if (result.failedLabel !== undefined || result.error !== undefined) {
         getDataSourceAppMessage().error(
             isZh
@@ -272,6 +273,7 @@ export const DatasourceEditorShell: React.FC<DatasourceEditorShellProps> = ({
 }) => {
     // 仅编辑态才会渲染右键菜单；这里无条件调用（hook 顺序稳定），未注入适配器时返回空数组。
     const outputVariables = useDataSourceSourceOutputVariables(sourceKey);
+    const pageScope = useDataSourcePageScope();
     const menuItems = React.useMemo(
         () => [
             ...buildMenuItems(isZh, extraMenuItems),
@@ -312,7 +314,7 @@ export const DatasourceEditorShell: React.FC<DatasourceEditorShellProps> = ({
             }
 
             if (event.key === 'refresh-page') {
-                void runWholePageRefresh(isZh);
+                void runWholePageRefresh(isZh, pageScope);
                 return;
             }
 
@@ -329,7 +331,7 @@ export const DatasourceEditorShell: React.FC<DatasourceEditorShellProps> = ({
 
             onMenuClick?.(event);
         },
-        [copyToClipboard, isZh, onMenuClick, openEditor, sourceKey],
+        [copyToClipboard, isZh, onMenuClick, openEditor, pageScope, sourceKey],
     );
 
     React.useEffect(() => {
