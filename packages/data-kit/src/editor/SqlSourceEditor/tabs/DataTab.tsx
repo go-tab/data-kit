@@ -6,7 +6,6 @@ import { useDataSourceBoardParamProvenance } from '../../../adapters';
 import { getDataSourceAdapters } from '../../../adapters/context';
 import type { SqlSourceKind } from '../../../core/sqlSource';
 import { MockParamsEditor } from './MockParamsEditor';
-import { SourceFreshnessStrip } from './SourceFreshnessStrip';
 import { useDataTabParamReference } from './DataTabParamReference';
 import { SqlSourceThreePaneLayout } from '../ReferenceSidebar';
 import { SqlCodeEditor } from '../monaco/SqlCodeEditor';
@@ -524,8 +523,6 @@ export const DataTab: React.FC<DataTabProps> = ({
                     type="warning"
                 />
             ) : null}
-            {/* 新鲜度观测：运行中组件的最近取数时间/缓存 TTL/通道（无看板上下文时不渲染） */}
-            <SourceFreshnessStrip isZh={isZh} sourceRoute={sourceRoute} />
             <SqlSourceThreePaneLayout
                 leftTitle=""
                 leftPane={

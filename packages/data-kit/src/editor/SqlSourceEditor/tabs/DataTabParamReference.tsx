@@ -12,8 +12,9 @@ import { normalizeApiRoute } from '../../../core/sqlSource';
  * - self：宿主组件自持状态参数（React state，不在页面变量池；当前 SQL 未引用）
  * - cycle：自引用回路（self → self，本组件自己产出、自身 SQL 又消费）
  * - identity：登录身份变量（__* 保留键，宿主从登录态注入；发布态由服务端覆盖）
+ * - url：URL 查询参数整包（_url_para，外部嵌入方/深链附加，宿主写入页面变量池）
  */
-type ParamOriginKind = 'cycle' | 'identity' | 'local' | 'own' | 'self' | 'shared';
+type ParamOriginKind = 'cycle' | 'identity' | 'local' | 'own' | 'self' | 'shared' | 'url';
 
 interface ParamOriginInfo {
     kind: ParamOriginKind;
@@ -100,10 +101,14 @@ const ORIGIN_TAG_COLORS: Record<ParamOriginKind, string> = {
     own: 'green',
     self: 'purple',
     shared: 'blue',
+    url: 'cyan',
 };
 
 /** 身份变量生产方 sourceId（宿主看板从登录态注入，与后端 subjectparams 键契约对应） */
 const SUBJECT_PARAM_SOURCE_ID = 'auth/subject';
+
+/** URL 参数生产方 sourceId（宿主把地址查询参数写入页面变量池） */
+const URL_PARAM_SOURCE_ID = 'url/query';
 
 /** 身份保留键判定：__ 前缀或生产方声明为登录身份 */
 const isSubjectParam = (key: string, producer?: string) =>
@@ -118,7 +123,7 @@ const shortSourceId = (sourceId?: string) => {
 };
 
 /** 来源标签 + hover 解释（说明数据流向与产出方，支撑「单向传递」的排查） */
-const OriginTag: React.FC<{ info: ParamOriginInfo; isZh: boolean }> = ({ info, isZh }) => {
+const OriginTag: React.FC<{ info: ParamOriginInfo; isZh: boolean; paramKey?: string }> = ({ info, isZh, paramKey }) => {
     const { kind, owner, selfExport } = info;
     const ownerLabel = owner ? shortSourceId(owner) : '';
     let label: string;
@@ -130,9 +135,26 @@ const OriginTag: React.FC<{ info: ParamOriginInfo; isZh: boolean }> = ({ info, i
             : 'Produced by this data source itself: shared for other components, own output here. Do not consume it in the same SQL.';
     } else if (kind === 'identity') {
         label = isZh ? '身份' : 'Identity';
+        // 配置入口指引：身份变量不是页面配置，但必须告诉使用者去哪配（可发现性）
+        const key = paramKey || '';
+        const guideZh = /^__(department|factory|region)(_in)?$/.test(key)
+            ? '允许值/默认值在「数据权限菜单→数据范围（Scope）」按用户/角色挂授权行；是否注入/注入模式在「数据权限菜单→SQL 路由访问」按路由配置。'
+            : key === '__roles'
+              ? '来源：「权限策略→用户→角色」弹窗的角色绑定。'
+              : '登录账号自身派生（「权限策略→用户」），无需单独配置。';
+        const guideEn = /^__(department|factory|region)(_in)?$/.test(key)
+            ? 'Allowed/default values: Data Permissions menu → Data Scopes (per user/role grants); injection mode: Data Permissions menu → SQL Route Access per route.'
+            : key === '__roles'
+              ? 'Source: role bindings in Auth Policies → Users → Roles.'
+              : 'Derived from the login account itself (Auth Policies → Users); no separate configuration.';
         hint = isZh
-            ? '登录身份变量（__* 保留键）：由宿主从登录态注入页面变量池，供开发态预览。发布态运行时服务端会用真实身份无条件覆盖客户端同名键，模拟值不可能生效；匿名访问不注入身份变量。'
-            : 'Login identity variable (__* reserved key): injected from the session for dev preview. At runtime the server overrides client values with the real identity; mock values never take effect.';
+            ? '登录身份变量（__* 保留键）：由宿主从登录态注入页面变量池，供开发态预览。发布态运行时服务端会用真实身份无条件覆盖客户端同名键，模拟值不可能生效；匿名访问不注入身份变量。\n去哪配：' + guideZh
+            : 'Login identity variable (__* reserved key): injected from the session for dev preview. At runtime the server overrides client values with the real identity; mock values never take effect.\nWhere to configure: ' + guideEn;
+    } else if (kind === 'url') {
+        label = isZh ? 'URL 变量' : 'URL vars';
+        hint = isZh
+            ? '来自页面地址的查询参数整包（如 ?user=admin&sk=001）：外部嵌入方/深链附加，宿主写入共享变量 _url_para，取数请求自动携带。SQL 用点分路径消费：${para._url_para.sk}；同名重复键合并为数组供 IN 展开。值为客户端可控（_url_para.user 不是登录身份，登录身份看 __username），业务校验由 SQL 路由访问策略与 SQL 自身负责；__ 身份保留键不接受 URL 传值。'
+            : 'Bag of page URL query params (e.g. ?user=admin&sk=001): supplied by embedders/deep links into the shared variable _url_para, carried by data requests. Consume via dotted path: ${para._url_para.sk}. Repeated keys merge into an array for IN expansion. Client-controlled values (_url_para.user is not the login identity); validation belongs to route access policy and the SQL itself.';
     } else if (kind === 'shared') {
         label = ownerLabel ? `${isZh ? '共享' : 'Shared'} · ${ownerLabel}` : isZh ? '共享' : 'Shared';
         hint = isZh
@@ -297,6 +319,11 @@ export const useDataTabParamReference = ({
                 map[key] = { kind: 'identity', owner: producer || SUBJECT_PARAM_SOURCE_ID, trigger };
                 return;
             }
+            // URL 参数：宿主从地址查询串写入，非组件产出，不参与自引用/循环检测
+            if (producer === URL_PARAM_SOURCE_ID) {
+                map[key] = { kind: 'url', owner: producer, trigger };
+                return;
+            }
             const isOwnProducer = Boolean(
                 producer && normalizedSourceRoute && normalizeApiRoute(producer) === normalizedSourceRoute,
             );
@@ -411,7 +438,7 @@ export const useDataTabParamReference = ({
                                 {stringifyParamValue(value)}
                             </div>
                             <div style={{ display: 'flex', gap: 4, justifySelf: 'end' }}>
-                                {originByKey?.[key] ? <OriginTag info={originByKey[key]} isZh={isZh} /> : null}
+                                {originByKey?.[key] ? <OriginTag info={originByKey[key]} isZh={isZh} paramKey={key} /> : null}
                                 {originByKey?.[key]?.trigger ? <TriggerTag info={originByKey[key]} isZh={isZh} /> : null}
                             </div>
                         </div>

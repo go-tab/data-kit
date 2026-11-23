@@ -4,6 +4,7 @@ import type {
     DataSourceAdapters,
     DataSourceBoardParamExportFieldConfig,
     DataSourceBoardParamProvenance,
+    DataSourceShareRestrictions,
     DataSourceSourceOutputVariable,
 } from './types';
 
@@ -221,6 +222,18 @@ export const useDataSourceSourceOutputVariables = (
     const useSourceOutputVariables =
         adapters.boardRuntime.useSourceOutputVariables ?? noopUseSourceOutputVariables;
     return useSourceOutputVariables(sourceId);
+};
+
+/**
+ * 分享访客限制开关：宿主未注入/非分享场景恒返回 null，
+ * 导出类入口保持原样（被动消费，不硬编码分享业务）。
+ */
+const noopUseShareRestrictions = (): DataSourceShareRestrictions | null => null;
+
+export const useDataSourceShareRestrictions = (): DataSourceShareRestrictions | null => {
+    const adapters = useDataSourceAdapters();
+    const useShareRestrictions = adapters.boardRuntime.useShareRestrictions ?? noopUseShareRestrictions;
+    return useShareRestrictions();
 };
 
 export const syncDataSourceBoardParamsByExportFields = (

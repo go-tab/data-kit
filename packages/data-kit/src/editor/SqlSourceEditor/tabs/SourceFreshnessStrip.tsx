@@ -1,7 +1,8 @@
-// 数据源新鲜度条（编辑器「数据」页签顶部，只读观测）：
+// 数据源新鲜度条（编辑器标题栏内联 chip，只读观测）：
 // 展示运行中组件的最近取数成功时间/数据年龄/服务端缓存 TTL/取数通道。
 // 数据来自 boardRefreshStatus store（useSqlSourceRows 上报），按页面作用域 +
 // apiRoute 定位；无页面作用域（/sqls 接口视角）或尚未取数成功时不渲染。
+// compact 态单行 nowrap 供标题栏余量内嵌，不占编辑区垂直空间。
 //
 // 注意口径：这里展示的是「前端取数时间」，不是「数据生成时间」——
 // 命中服务端缓存时数据可能早于取数时间（最多早一个缓存 TTL）。
@@ -38,7 +39,7 @@ const formatTtl = (ttlMs: number) => {
     return `${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒`;
 };
 
-export const SourceFreshnessStrip: React.FC<{ isZh: boolean; sourceRoute?: string }> = ({ isZh, sourceRoute }) => {
+export const SourceFreshnessStrip: React.FC<{ compact?: boolean; isZh: boolean; sourceRoute?: string }> = ({ compact, isZh, sourceRoute }) => {
     const pageScope = useDataSourcePageScope();
     const status = useBoardSourceRefreshStatus(pageScope, sourceRoute);
     // 数据年龄实时跳动：仅本条一个 1s 时钟，不带动编辑器其它部分
@@ -65,11 +66,12 @@ export const SourceFreshnessStrip: React.FC<{ isZh: boolean; sourceRoute?: strin
                 borderRadius: 5,
                 color: hasError ? '#9a3412' : '#389e0d',
                 display: 'flex',
-                flexWrap: 'wrap',
-                fontSize: 12,
-                gap: '4px 14px',
-                lineHeight: 1.8,
-                padding: '4px 10px',
+                flexWrap: compact ? 'nowrap' : 'wrap',
+                fontSize: compact ? 11 : 12,
+                gap: compact ? '4px 10px' : '4px 14px',
+                lineHeight: compact ? 1.7 : 1.8,
+                padding: compact ? '1px 8px' : '4px 10px',
+                whiteSpace: compact ? 'nowrap' : undefined,
             }}
         >
             <Tooltip title={isZh ? '运行中组件最近一次取数成功的时间（前端视角）；命中服务端缓存时，数据本身可能早于该时间（最多早一个缓存 TTL）' : 'Last successful fetch by the live component (client-side); cached data may be older by up to one cache TTL'}>

@@ -8,6 +8,7 @@ import {
     resolveVTableLayoutConfig,
     SourceDescriptionHint,
     useDataSourceAppMessage,
+    useDataSourceShareRestrictions,
     useRegisterDataSourceManagedParams,
     type DataSourceAdapters,
 } from '@gobi/data-kit';
@@ -73,7 +74,9 @@ export function TableContent<Row extends Record<string, unknown>>({
     const antdTableConfig = (tableConfig as any).antdTable || {};
     const excelConfig = (tableConfig as any).excel || {};
     const fullscreenConfig = (tableConfig as any).fullscreen || {};
-    const excelEnabled = excelConfig.enabled === true;
+    // 分享策略禁导出时隐藏 Excel 入口（宿主注入开关，非分享场景恒 null 不影响）
+    const shareRestrictions = useDataSourceShareRestrictions();
+    const excelEnabled = excelConfig.enabled === true && !shareRestrictions?.disableExport;
     const fullscreenEnabled = fullscreenConfig.enabled === true;
     /* 错误分类呈现：暂无权限/数据库连接失败/缺参…替代笼统爆红，title 挂补充说明。 */
     const loadErrorClassification = classifyLoadError(loadError, i18n.resolvedLanguage);

@@ -14,6 +14,8 @@ interface SqlSourceEditorLayoutProps {
     editShortcutHint: string;
     editUnlocked: boolean;
     editorConfig?: SqlSourceEditorConfig;
+    /** 标题栏内联观测 chip（新鲜度条），由宿主注入语言与路由上下文 */
+    freshness?: React.ReactNode;
     hasSelection: boolean;
     /** 值由控件内置 UI 产生（日期/时间类屏级参数控件）：封闭数据页签与运行/预览入口 */
     builtinValueUi: boolean;
@@ -71,6 +73,7 @@ export const SqlSourceEditorLayout: React.FC<SqlSourceEditorLayoutProps> = ({
     editUnlocked,
     editorConfig,
     editorState,
+    freshness,
     hasSelection,
     builtinValueUi,
     mode = 'drawer',
@@ -99,6 +102,7 @@ export const SqlSourceEditorLayout: React.FC<SqlSourceEditorLayoutProps> = ({
                 compiling={editorState.compiling}
                 editShortcutHint={editShortcutHint}
                 editUnlocked={editUnlocked}
+                freshness={freshness}
                 hasSelection={hasSelection}
                 dataTabDisabled={builtinValueUi}
                 onChange={onSectionChange}

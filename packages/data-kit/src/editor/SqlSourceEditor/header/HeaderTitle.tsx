@@ -43,6 +43,8 @@ interface HeaderTitleProps {
     editShortcutHint?: string;
     compiling: boolean;
     editUnlocked: boolean;
+    /** 标题栏内联观测 chip（新鲜度条）：标题与页签导航之间，余量内省略不挤导航 */
+    freshness?: React.ReactNode;
     hasSelection: boolean;
     /** 数据页签置灰不可点（值由控件内置 UI 产生的日期/时间类控件）；运行/预览入口同时隐藏 */
     dataTabDisabled?: boolean;
@@ -64,6 +66,7 @@ export const HeaderTitle: React.FC<HeaderTitleProps> = ({
     editShortcutHint,
     compiling,
     editUnlocked,
+    freshness,
     hasSelection,
     dataTabDisabled,
     onChange,
@@ -439,6 +442,11 @@ export const HeaderTitle: React.FC<HeaderTitleProps> = ({
                         }}
                     >
                         {title}
+                    </span>
+                ) : null}
+                {freshness ? (
+                    <span style={{ display: 'inline-flex', flexShrink: 1, minWidth: 0, overflow: 'hidden' }}>
+                        {freshness}
                     </span>
                 ) : null}
                 <Space size={2} style={sectionNavStyle}>

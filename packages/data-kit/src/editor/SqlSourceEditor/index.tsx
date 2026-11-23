@@ -11,6 +11,7 @@ import {
 import { extractTemplateParamKeys } from '../../core/sqlSource';
 import { useSqlSourceEditGuard } from '../SqlSourceEditGuard';
 import type { SqlSourceSectionKey } from './tabs/SectionTabs';
+import { SourceFreshnessStrip } from './tabs/SourceFreshnessStrip';
 import { SQL_EDITOR_DRAWER_DEFAULT_WIDTH } from '../SqlEditorDrawerLayout';
 import { SqlSourceEditorLayout } from './SqlSourceEditorLayout';
 import {
@@ -345,6 +346,7 @@ const SqlSourceEditorBody: React.FC<SqlSourceEditorProps & { mode: SqlSourceEdit
             saveLabel={isZh ? '保存' : 'Save'}
             saveShortcutHint={isZh ? `${saveShortcut} 保存` : `${saveShortcut} to save`}
             title={datasetTitle}
+            freshness={<SourceFreshnessStrip compact isZh={isZh} sourceRoute={editorState.apiRoute} />}
             width={editorConfig?.drawerWidth ?? SQL_EDITOR_DRAWER_DEFAULT_WIDTH}
             onOpenVersions={handleOpenVersions}
             overlayOwnChrome={versionsOpen}

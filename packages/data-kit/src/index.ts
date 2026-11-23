@@ -16,6 +16,7 @@ export {
     useDataSourcePageScope,
     useDataSourceResolvedBoardParams,
     useDataSourceServices,
+    useDataSourceShareRestrictions,
     useDataSourceSourceOutputVariables,
     useRegisterDataSourceManagedParams
 } from './adapters';
@@ -35,6 +36,7 @@ export type {
     DataSourceModalApi,
     DataSourceQueryDraftRequest,
     DataSourceServicesAdapter,
+    DataSourceShareRestrictions,
     DataSourceSourceOutputVariable
 } from './adapters';
 export {

@@ -157,6 +157,19 @@ export interface DataSourceBoardRuntimeAdapter {
      * 供组件右键菜单展示「产出变量」列表。未注入时恒返回空数组（该区块不渲染）。
      */
     useSourceOutputVariables?: (sourceId: string | undefined) => DataSourceSourceOutputVariable[];
+    /**
+     * 分享访客限制开关查询：宿主在分享会话建立后返回策略开关（禁导出等），
+     * 导出类入口据此隐藏。未注入/非分享场景恒返回 null（入口保持原样）。
+     */
+    useShareRestrictions?: () => DataSourceShareRestrictions | null;
+}
+
+/** 分享策略对访客界面的限制开关（宿主注入，组件被动消费）。 */
+export interface DataSourceShareRestrictions {
+    disableExport?: boolean;
+    readOnly?: boolean;
+    disableSqlEditor?: boolean;
+    disableNavigationJump?: boolean;
 }
 
 export interface DataSourceServicesAdapter {
