@@ -58,7 +58,7 @@ export interface SqlSourceEditorContentState {
     sqlViewMode: SqlEditorSqlViewMode;
     topicId?: number | null;
     usedParamKeys: string[];
-    /** ===== 模拟参数 ⇄ 页面参数（DataTab 右侧面板） ===== */
+    /** ===== 页面参数 / 参数列表 / 模拟参数（DataTab 右侧面板三视图） ===== */
     /** 页面变量池参数（shared+local，只读展示口径的旧底座） */
     boardOnlyParams: Record<string, any>;
     /**
@@ -66,13 +66,14 @@ export interface SqlSourceEditorContentState {
      * （筛选/选中行等自引用变量），按运行时同序合并（shared ← 宿主 ← local）。
      */
     pageParams: Record<string, any>;
-    /** 把 SQL 占位符缺失的键一键补进模拟参数 */
+    /** 把 SQL 占位符缺失的键一键补进参数列表 */
     fillMissingMockParams: () => void;
-    /** SQL 引用但模拟参数未预设的键 */
+    /** SQL 引用但参数列表未预设的键 */
     missingMockKeys: string[];
-    paramSourceMode: 'mock' | 'page';
+    /** mock=参数列表（sql_snippets.params）；page=真实页面参数；simulate=整板 URL 参数模拟（运行底座同 page） */
+    paramSourceMode: 'mock' | 'page' | 'simulate';
     savedParams?: Record<string, any>;
-    setParamSourceMode: (value: 'mock' | 'page') => void;
+    setParamSourceMode: (value: 'mock' | 'page' | 'simulate') => void;
     setSavedParams: (value?: Record<string, any>) => void;
 }
 

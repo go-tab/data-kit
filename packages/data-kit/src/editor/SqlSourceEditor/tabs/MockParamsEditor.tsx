@@ -3,10 +3,10 @@ import { Button, Input, Tooltip } from 'antd';
 import React from 'react';
 
 interface MockParamsEditorProps {
-    /** SQL 模板引用但模拟参数尚未覆盖的键（“按占位符补齐”按钮消费） */
+    /** SQL 模板引用但参数列表尚未覆盖的键（“按占位符补齐”按钮消费） */
     missingKeys?: string[];
     onChange: (next: Record<string, any>) => void;
-    /** 一键补齐：把 missingKeys 以空串写入模拟参数 */
+    /** 一键补齐：把 missingKeys 以空串写入参数列表 */
     onFillMissing?: () => void;
     isZh: boolean;
     readOnly?: boolean;
@@ -38,11 +38,11 @@ const stringifyValue = (value: unknown) => {
 };
 
 /**
- * 管理端「模拟参数」编辑器（持久化在 sql_snippets.params）。
+ * 管理端「参数列表」编辑器（持久化在 sql_snippets.params）。
  * 数据 API 视角（未挂载看板页面）下，用它给 ${para.*} 模板预设测试值；
  * 真实页面参数由看板页面的全局参数组件提供，运行时可在面板顶部切换取值来源。
- * 支持预设 __* 身份保留键（开发态预览“以某部门/角色看数”）；
- * 发布态运行时服务端会注入真实身份并覆盖这些模拟值。
+ * 支持预设 __* 授权保留键（开发态预览“以某部门/角色看数”）；
+ * 发布态运行时服务端会以真实登录与授权结果覆盖这些模拟值。
  */
 export const MockParamsEditor: React.FC<MockParamsEditorProps> = ({
     isZh,
@@ -105,7 +105,7 @@ export const MockParamsEditor: React.FC<MockParamsEditorProps> = ({
             ) : null}
             {entries.length === 0 ? (
                 <div style={{ color: '#8c8c8c', fontSize: 13, padding: '14px 12px', textAlign: 'center' }}>
-                    {isZh ? '暂无模拟参数，可点击下方按钮按 SQL 占位符一键补齐' : 'No mock params; fill them from SQL placeholders below'}
+                    {isZh ? '暂无参数，可点击下方按钮按 SQL 占位符一键补齐' : 'No params yet; fill them from SQL placeholders below'}
                 </div>
             ) : (
                 entries.map(([key, item], index) => {
@@ -168,7 +168,7 @@ export const MockParamsEditor: React.FC<MockParamsEditorProps> = ({
                     <Button disabled={entries.some(([key]) => !key.trim())} icon={<PlusOutlined />} size="small" onClick={addRow}>
                         {isZh ? '添加参数' : 'Add param'}
                     </Button>
-                    <Tooltip title={isZh ? '把 SQL 模板里 ${para.*} 引用、但模拟参数缺失的键一次性补进列表' : 'Add every ${para.*} key used by the SQL but missing from mock params'}>
+                    <Tooltip title={isZh ? '把 SQL 模板里 ${para.*} 引用、但参数列表缺失的键一次性补进列表' : 'Add every ${para.*} key used by the SQL but missing from the param list'}>
                         <Button disabled={missingKeys.length === 0} size="small" type={missingKeys.length > 0 ? 'primary' : 'default'} onClick={() => onFillMissing?.()}>
                             {isZh ? `按占位符补齐(${missingKeys.length})` : `Fill from placeholders(${missingKeys.length})`}
                         </Button>

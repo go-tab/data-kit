@@ -35,6 +35,28 @@ export interface DataSourceAppBridgeAdapter {
      * data-kit 不感知宿主路由，未注入时编辑器不提供「运行 SQL」右键项。
      */
     openQueryDraft?: (draft: DataSourceQueryDraftRequest) => void | Promise<void>;
+    /**
+     * 读取当前看板页面地址的查询串（含 leading '?'，无参数时为空串）。
+     * 供编辑器数据页签右栏「模拟参数」视图展示真实的 URL 接口参数（_url_para 来源）。
+     */
+    getBoardUrlSearch?: () => string;
+    /**
+     * 把查询串经路由导航写回看板页面地址（保留路径与 hash），
+     * 触发宿主重新收录 _url_para，整板组件随之重取数。
+     * data-kit 不感知宿主路由，未注入这对回调时编辑器不提供「模拟参数」视图。
+     */
+    applyBoardUrlSearch?: (search: string) => void;
+    /**
+     * 读取当前看板页面已生效的模拟共享参数（非 URL 通道）。
+     * 供编辑器「模拟参数」视图的「模拟其他参数」区重建行状态。
+     */
+    getBoardSimulatedParams?: () => Record<string, any>;
+    /**
+     * 把一组键值参数写入当前看板页面共享变量池（整组替换，移除的键清场），
+     * 供 SQL 用 ${para.键} 消费，整板消费组件随之重取数。
+     * 与 applyBoardUrlSearch 并列：URL 参数进 _url_para 命名空间，其它参数直接写池。
+     */
+    applyBoardSimulatedParams?: (params: Record<string, any>) => void;
     runSqlSourceEventScript?: (request: {
         board: DataSourceBoardApi;
         context: any;

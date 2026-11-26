@@ -62,6 +62,7 @@ export const renderSqlSourceEditorContent = ({
                 missingMockKeys={editorState.missingMockKeys}
                 mockParams={editorState.savedParams || {}}
                 mockReadOnly={mode === 'drawer' ? !editUnlocked : false}
+                mode={mode}
                 onFillMissingMockParams={editorState.fillMissingMockParams}
                 onMockParamsChange={editorState.setSavedParams}
                 onParamSourceModeChange={editorState.setParamSourceMode}

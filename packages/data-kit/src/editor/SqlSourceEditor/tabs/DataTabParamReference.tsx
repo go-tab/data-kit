@@ -11,10 +11,10 @@ import { normalizeApiRoute } from '../../../core/sqlSource';
  * - own：当前数据源自己产出的变量（对其它组件才是共享变量）
  * - self：宿主组件自持状态参数（React state，不在页面变量池；当前 SQL 未引用）
  * - cycle：自引用回路（self → self，本组件自己产出、自身 SQL 又消费）
- * - identity：登录身份变量（__* 保留键，宿主从登录态注入；发布态由服务端覆盖）
+ * - grant：授权变量（__* 保留键，宿主从登录态注入；发布态由服务端覆盖）
  * - url：URL 查询参数整包（_url_para，外部嵌入方/深链附加，宿主写入页面变量池）
  */
-type ParamOriginKind = 'cycle' | 'identity' | 'local' | 'own' | 'self' | 'shared' | 'url';
+type ParamOriginKind = 'cycle' | 'grant' | 'local' | 'own' | 'self' | 'shared' | 'url';
 
 interface ParamOriginInfo {
     kind: ParamOriginKind;
@@ -28,6 +28,8 @@ interface ParamOriginInfo {
 }
 
 interface UseDataTabParamReferenceProps {
+    /** 地址栏自动附加的调试标记展示串（如 user=admin）：非本次导航携带的接口参数，视图顶部提示说明 */
+    addressDebugMarkers?: string[];
     /** 本数据源自己导出的变量名：未被自身 SQL 引用时隐藏；被引用（自环）时仍展示并打「循环」标签 */
     excludedParamKeys?: string[];
     isZh: boolean;
@@ -96,7 +98,7 @@ const originTagStyle: React.CSSProperties = {
 
 const ORIGIN_TAG_COLORS: Record<ParamOriginKind, string> = {
     cycle: 'volcano',
-    identity: 'geekblue',
+    grant: 'geekblue',
     local: 'gold',
     own: 'green',
     self: 'purple',
@@ -104,13 +106,40 @@ const ORIGIN_TAG_COLORS: Record<ParamOriginKind, string> = {
     url: 'cyan',
 };
 
-/** 身份变量生产方 sourceId（宿主看板从登录态注入，与后端 subjectparams 键契约对应） */
+/** 授权变量生产方 sourceId（宿主看板从登录态注入，与后端 subjectparams 键契约对应） */
 const SUBJECT_PARAM_SOURCE_ID = 'auth/subject';
 
 /** URL 参数生产方 sourceId（宿主把地址查询参数写入页面变量池） */
 const URL_PARAM_SOURCE_ID = 'url/query';
 
-/** 身份保留键判定：__ 前缀或生产方声明为登录身份 */
+/** URL 参数整包变量名（宿主契约）：列表视图在其下平铺展开子键行，便于按 ?user=… 的键名直接查找 */
+const URL_PARA_BAG_KEY = '_url_para';
+
+/**
+ * 地址栏有、运行态路由快照没有（或值不同）的查询键 → 调试标记展示串。
+ * 工作区会给内网看板地址自动 replaceState 附加 ?user=<登录名> 调试标记：
+ * 地址栏可见但不经路由导航，运行态不收录进 _url_para——地址栏与接口参数
+ * 不一致时视图须主动说明，避免使用者误以为参数丢失。
+ */
+export const getAddressDebugMarkers = (liveSearch: string): string[] => {
+    if (typeof window === 'undefined') {
+        return [];
+    }
+    const address = new URLSearchParams(window.location.search);
+    const live = new URLSearchParams(liveSearch.startsWith('?') ? liveSearch.slice(1) : liveSearch);
+    const markers: string[] = [];
+    address.forEach((_value, key) => {
+        if (markers.some((marker) => marker.startsWith(`${key}=`))) {
+            return;
+        }
+        if (address.getAll(key).join('\u0000') !== live.getAll(key).join('\u0000')) {
+            markers.push(`${key}=${address.getAll(key).join(',')}`);
+        }
+    });
+    return markers;
+};
+
+/** 授权保留键判定：__ 前缀或生产方声明为登录主体 */
 const isSubjectParam = (key: string, producer?: string) =>
     key.startsWith('__') || producer === SUBJECT_PARAM_SOURCE_ID;
 
@@ -133,9 +162,9 @@ const OriginTag: React.FC<{ info: ParamOriginInfo; isZh: boolean; paramKey?: str
         hint = isZh
             ? `该变量由当前数据源自身产出${owner ? `（${owner}）` : ''}：对其它组件它是共享变量，对当前组件它就是自身产出。本 SQL 不应回引它，否则会变成自引用并反复触发本组件查询。`
             : 'Produced by this data source itself: shared for other components, own output here. Do not consume it in the same SQL.';
-    } else if (kind === 'identity') {
-        label = isZh ? '身份' : 'Identity';
-        // 配置入口指引：身份变量不是页面配置，但必须告诉使用者去哪配（可发现性）
+    } else if (kind === 'grant') {
+        label = isZh ? '授权' : 'Authorization';
+        // 配置入口指引：授权变量不是页面配置，但必须告诉使用者去哪配（可发现性）
         const key = paramKey || '';
         const guideZh = /^__(department|factory|region)(_in)?$/.test(key)
             ? '允许值/默认值在「数据权限菜单→数据范围（Scope）」按用户/角色挂授权行；是否注入/注入模式在「数据权限菜单→SQL 路由访问」按路由配置。'
@@ -148,13 +177,13 @@ const OriginTag: React.FC<{ info: ParamOriginInfo; isZh: boolean; paramKey?: str
               ? 'Source: role bindings in Auth Policies → Users → Roles.'
               : 'Derived from the login account itself (Auth Policies → Users); no separate configuration.';
         hint = isZh
-            ? '登录身份变量（__* 保留键）：由宿主从登录态注入页面变量池，供开发态预览。发布态运行时服务端会用真实身份无条件覆盖客户端同名键，模拟值不可能生效；匿名访问不注入身份变量。\n去哪配：' + guideZh
-            : 'Login identity variable (__* reserved key): injected from the session for dev preview. At runtime the server overrides client values with the real identity; mock values never take effect.\nWhere to configure: ' + guideEn;
+            ? '授权变量（__* 保留键）：服务端按登录主体与数据授权注入页面变量池，供开发态预览。发布态运行时服务端会以真实登录与授权结果无条件覆盖客户端同名键，模拟值不可能生效；匿名访问不注入授权变量。\n去哪配：' + guideZh
+            : 'Authorization variable (__* reserved key): injected server-side from the login subject and data grants for dev preview. At runtime the server overrides client values with the real session and grants; mock values never take effect.\nWhere to configure: ' + guideEn;
     } else if (kind === 'url') {
         label = isZh ? 'URL 变量' : 'URL vars';
         hint = isZh
-            ? '来自页面地址的查询参数整包（如 ?user=admin&sk=001）：外部嵌入方/深链附加，宿主写入共享变量 _url_para，取数请求自动携带。SQL 用点分路径消费：${para._url_para.sk}；同名重复键合并为数组供 IN 展开。值为客户端可控（_url_para.user 不是登录身份，登录身份看 __username），业务校验由 SQL 路由访问策略与 SQL 自身负责；__ 身份保留键不接受 URL 传值。'
-            : 'Bag of page URL query params (e.g. ?user=admin&sk=001): supplied by embedders/deep links into the shared variable _url_para, carried by data requests. Consume via dotted path: ${para._url_para.sk}. Repeated keys merge into an array for IN expansion. Client-controlled values (_url_para.user is not the login identity); validation belongs to route access policy and the SQL itself.';
+            ? '来自页面地址的查询参数整包（如 ?user=admin&sk=001）：外部嵌入方/深链附加，宿主写入共享变量 _url_para，取数请求自动携带。整包下方已平铺展开各子键（_url_para.user 等），SQL 用点分路径消费：${para._url_para.sk}；同名重复键合并为数组供 IN 展开。值为客户端可控（_url_para.user 不是授权变量，登录主体看 __username），业务校验由 SQL 路由访问策略与 SQL 自身负责；__ 保留键不接受 URL 传值。'
+            : 'Bag of page URL query params (e.g. ?user=admin&sk=001): supplied by embedders/deep links into the shared variable _url_para, carried by data requests. Consume via dotted path: ${para._url_para.sk}. Repeated keys merge into an array for IN expansion. Client-controlled values (_url_para.user is not the authenticated subject); validation belongs to route access policy and the SQL itself.';
     } else if (kind === 'shared') {
         label = ownerLabel ? `${isZh ? '共享' : 'Shared'} · ${ownerLabel}` : isZh ? '共享' : 'Shared';
         hint = isZh
@@ -243,6 +272,7 @@ const TriggerTag: React.FC<{ info: ParamOriginInfo; isZh: boolean }> = ({ info, 
 };
 
 export const useDataTabParamReference = ({
+    addressDebugMarkers,
     excludedParamKeys,
     isZh,
     params,
@@ -262,23 +292,62 @@ export const useDataTabParamReference = ({
             ),
         [activeKeySet, excludedKeySet, params],
     );
-    const orderedEntries = React.useMemo(
-        () =>
-            paramEntries
-                .map(([key, value], index) => ({
-                    index,
-                    isUsed: activeKeySet.has(key),
-                    key,
-                    value,
-                }))
-                .sort((left, right) => {
-                    if (left.isUsed === right.isUsed) {
-                        return left.index - right.index;
-                    }
-                    return left.isUsed ? -1 : 1;
-                }),
-        [activeKeySet, paramEntries],
-    );
+    const orderedEntries = React.useMemo(() => {
+        // 展示分层（窄面板一屏看不全，重要键尽量靠前）：
+        // ① 本 SQL 引用的键 → ② __ 授权变量 → ③ URL 参数（_url_para 及子键）→ ④ 其余；
+        // 同层内保持变量池原始顺序。
+        const tierOf = (key: string, isUsed: boolean) => {
+            if (isUsed) {
+                return 0;
+            }
+            if (key.startsWith('__')) {
+                return 1;
+            }
+            if (key === URL_PARA_BAG_KEY || key.startsWith(`${URL_PARA_BAG_KEY}.`)) {
+                return 2;
+            }
+            return 3;
+        };
+        const sorted = paramEntries
+            .map(([key, value], index) => ({
+                index,
+                isUsed: activeKeySet.has(key),
+                key,
+                value,
+            }))
+            .sort((left, right) => {
+                const tierDiff = tierOf(left.key, left.isUsed) - tierOf(right.key, right.isUsed);
+                if (tierDiff !== 0) {
+                    return tierDiff;
+                }
+                return left.index - right.index;
+            });
+        // URL 参数整包（_url_para）在列表视图展开子键行：整包 JSON 对按地址键名
+        // （如 ?user=admin 的 user）查找的使用者不直观；子键用点分路径展示，与 SQL
+        // 消费写法 ${para._url_para.user} 一致。整包行保留（运行态真实结构），
+        // JSON 视图/复制仍输出整包原样。子键高亮跟随整包或点分键任一被 SQL 引用。
+        const expanded: typeof sorted = [];
+        sorted.forEach((entry) => {
+            expanded.push(entry);
+            if (
+                entry.key === URL_PARA_BAG_KEY &&
+                entry.value &&
+                typeof entry.value === 'object' &&
+                !Array.isArray(entry.value)
+            ) {
+                Object.entries(entry.value as Record<string, unknown>).forEach(([childKey, childValue], childIndex) => {
+                    const dottedKey = `${URL_PARA_BAG_KEY}.${childKey}`;
+                    expanded.push({
+                        index: entry.index + (childIndex + 1) / 1000,
+                        isUsed: entry.isUsed || activeKeySet.has(dottedKey),
+                        key: dottedKey,
+                        value: childValue,
+                    });
+                });
+            }
+        });
+        return expanded;
+    }, [activeKeySet, paramEntries]);
     // 每个展示键的来源分类：生产方是当前数据源 → 本组件产出；其它 → shared/local；不在变量池 → 宿主自持（self/cycle）
     // 同时计算触发链风险：本 SQL 导出了它的上游变量，或本组件就是上游变量的产出方，却又消费了它 → 查询/点击闭环
     const normalizedSourceRoute = React.useMemo(() => normalizeApiRoute(sourceRoute), [sourceRoute]);
@@ -307,21 +376,23 @@ export const useDataTabParamReference = ({
             return Boolean(owner && normalizedSourceRoute && normalizeApiRoute(owner) === normalizedSourceRoute);
         };
         const map: Record<string, ParamOriginInfo> = {};
-        paramEntries.forEach(([key]) => {
+        // 按展开后的展示行遍历（含 _url_para 子键行），保证子键也能拿到来源标签
+        orderedEntries.forEach(({ key }) => {
             const isUsed = activeKeySet.has(key);
             const selfExport = excludedKeySet.has(key);
             const provenance = paramProvenance[key];
             const trigger = provenance?.trigger;
             // 生产方：store 登记优先；页面只能靠触发链声明推出（如 section01.selected.*）
             const producer = provenance?.owner || trigger?.sourceId;
-            // 身份变量优先判定：不参与自引用/循环检测（服务端注入，非组件产出）
+            // 授权变量优先判定：不参与自引用/循环检测（服务端注入，非组件产出）
             if (isSubjectParam(key, producer)) {
-                map[key] = { kind: 'identity', owner: producer || SUBJECT_PARAM_SOURCE_ID, trigger };
+                map[key] = { kind: 'grant', owner: producer || SUBJECT_PARAM_SOURCE_ID, trigger };
                 return;
             }
-            // URL 参数：宿主从地址查询串写入，非组件产出，不参与自引用/循环检测
-            if (producer === URL_PARAM_SOURCE_ID) {
-                map[key] = { kind: 'url', owner: producer, trigger };
+            // URL 参数：宿主从地址查询串写入，非组件产出，不参与自引用/循环检测；
+            // 展开的子键行（_url_para.user 等点分键）继承整包的 URL 来源
+            if (producer === URL_PARAM_SOURCE_ID || key.startsWith(`${URL_PARA_BAG_KEY}.`)) {
+                map[key] = { kind: 'url', owner: producer || URL_PARAM_SOURCE_ID, trigger };
                 return;
             }
             const isOwnProducer = Boolean(
@@ -351,7 +422,7 @@ export const useDataTabParamReference = ({
             map[key] = { kind: isUsed ? 'cycle' : 'self' };
         });
         return map;
-    }, [activeKeySet, excludedKeySet, excludedParamKeys, normalizedSourceRoute, paramEntries, paramProvenance]);
+    }, [activeKeySet, excludedKeySet, excludedParamKeys, normalizedSourceRoute, orderedEntries, paramProvenance]);
     const jsonText = React.useMemo(() => stringifyParamValue(Object.fromEntries(paramEntries)), [paramEntries]);
 
     const referenceBody = React.useMemo(() => {
@@ -399,6 +470,22 @@ export const useDataTabParamReference = ({
 
         return (
             <div style={referencePanelStyle}>
+                {addressDebugMarkers && addressDebugMarkers.length > 0 ? (
+                    <div
+                        style={{
+                            background: '#fffbeb',
+                            borderBottom: '1px solid #fde68a',
+                            color: '#92400e',
+                            fontSize: 12,
+                            lineHeight: 1.6,
+                            padding: '4px 10px',
+                        }}
+                    >
+                        {isZh
+                            ? `地址栏中的 ${addressDebugMarkers.join('、')} 是工作区自动附加的登录调试标记，并非本次导航携带的接口参数，故不收录进 _url_para。接口参数以本列表为准；如需模拟 URL 参数请在「模拟参数」视图编辑并应用。`
+                            : `${addressDebugMarkers.join(', ')} in the address bar is a login debug marker auto-appended by the workspace, not an API param of this navigation, so it is not collected into _url_para. This list is the source of truth; simulate URL params in the Simulate view.`}
+                    </div>
+                ) : null}
                 <div style={referenceScrollStyle}>
                     {orderedEntries.map(({ key, value }, index) => (
                         <div
@@ -446,7 +533,7 @@ export const useDataTabParamReference = ({
                 </div>
             </div>
         );
-    }, [activeKeySet, isZh, jsonText, orderedEntries, originByKey, paramEntries.length, viewMode]);
+    }, [activeKeySet, addressDebugMarkers, isZh, jsonText, orderedEntries, originByKey, paramEntries.length, viewMode]);
 
     const referenceHeaderExtra = (
         <Space size={8}>

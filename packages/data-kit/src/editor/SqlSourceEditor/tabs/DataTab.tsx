@@ -2,11 +2,12 @@ import { CodeOutlined, CopyOutlined, DiffOutlined, EditOutlined, ThunderboltOutl
 import { Alert, Button, ConfigProvider, Segmented, Space, Spin, Tooltip, theme as antdTheme, message as antdMessage } from 'antd';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDataSourceBoardParamProvenance } from '../../../adapters';
+import { useDataSourceAdapters, useDataSourceBoardParamProvenance } from '../../../adapters';
 import { getDataSourceAdapters } from '../../../adapters/context';
 import type { SqlSourceKind } from '../../../core/sqlSource';
 import { MockParamsEditor } from './MockParamsEditor';
-import { useDataTabParamReference } from './DataTabParamReference';
+import { SimulateParamsPanel } from './SimulateParamsPanel';
+import { getAddressDebugMarkers, useDataTabParamReference } from './DataTabParamReference';
 import { SqlSourceThreePaneLayout } from '../ReferenceSidebar';
 import { SqlCodeEditor } from '../monaco/SqlCodeEditor';
 import { SqlDiffModal } from '../monaco/SqlDiffModal';
@@ -46,17 +47,19 @@ interface DataTabProps {
     sqlViewMode?: SqlEditorSqlViewMode;
     usedParamKeys?: string[];
     value: string;
-    /** ===== 模拟参数 ⇄ 页面参数（宿主传入回调后启用；缺省保持旧版只读参数面板） ===== */
-    /** 当前 paramSourceMode='mock' 时展示的可编辑模拟参数（持久化到 sql_snippets.params） */
+    /** ===== 页面参数 / 参数列表 / 模拟参数（宿主传入回调后启用；缺省保持旧版只读参数面板） ===== */
+    /** 宿主入口形态：仅看板抽屉（drawer）提供「模拟参数」视图（整板接口参数模拟） */
+    mode?: 'drawer' | 'page';
+    /** 当前 paramSourceMode='mock' 时展示的可编辑参数列表（持久化到 sql_snippets.params） */
     mockParams?: Record<string, any>;
-    /** 模拟参数未覆盖的 SQL 占位符键（在切换器与补齐按钮上提示数量） */
+    /** 参数列表未覆盖的 SQL 占位符键（在切换器与补齐按钮上提示数量） */
     missingMockKeys?: string[];
-    /** 一键把 missingMockKeys 补进模拟参数 */
+    /** 一键把 missingMockKeys 补进参数列表 */
     onFillMissingMockParams?: () => void;
     onMockParamsChange?: (next: Record<string, any>) => void;
-    onParamSourceModeChange?: (mode: 'mock' | 'page') => void;
+    onParamSourceModeChange?: (mode: 'mock' | 'page' | 'simulate') => void;
     /**
-     * 模拟参数是否只读（与 SQL 主编辑区的编辑锁解耦）：
+     * 参数列表是否只读（与 SQL 主编辑区的编辑锁解耦）：
      * - /sqls 列表 → 详情页（API 视角，mode=page）：false，预设测试值直接可编辑；
      * - 看板右键「查看数据源」（mode=drawer）：跟随编辑锁（!editUnlocked），防止板上误改。
      */
@@ -66,7 +69,7 @@ interface DataTabProps {
      * 与宿主组件自持状态参数（筛选/选中行等，drawer 场景）的运行时同序合并结果。
      */
     pageParams?: Record<string, any>;
-    paramSourceMode?: 'mock' | 'page';
+    paramSourceMode?: 'mock' | 'page' | 'simulate';
 }
 
 /**
@@ -116,6 +119,7 @@ export const DataTab: React.FC<DataTabProps> = ({
     sqlViewMode = 'template',
     usedParamKeys,
     value,
+    mode,
     mockParams,
     missingMockKeys,
     onFillMissingMockParams,
@@ -156,11 +160,21 @@ export const DataTab: React.FC<DataTabProps> = ({
         },
         [datasourceId, onExecuteSql],
     );
-    // 宿主提供切换回调时进入「模拟参数 ⇄ 页面参数」交互模式；只读面板用于展示真实页面参数
+    // 宿主提供切换回调时进入「页面参数 / 参数列表 / 模拟参数」三视图交互模式；只读面板用于展示真实页面参数
     const paramModeInteractive = Boolean(onMockParamsChange && onParamSourceModeChange);
+    // 「模拟参数」视图门控：仅看板抽屉场景（页面模式无整板运行态）且宿主注入了地址参数读写适配器
+    const adapters = useDataSourceAdapters();
+    const simulateEnabled =
+        mode === 'drawer' && Boolean(adapters.app.getBoardUrlSearch && adapters.app.applyBoardUrlSearch);
     // 页面变量来源（shared/local + 生产方）：驱动参数行的「共享/局部/自身/循环」标签；宿主未注入时为 null（不打标签）
     const paramProvenance = useDataSourceBoardParamProvenance();
+    // 地址栏与运行态路由快照不一致的键（工作区自动附加的 ?user 调试标记）：
+    // 仅看板上下文（宿主注入地址读适配器）才比对，避免独立编辑页误报
+    const addressDebugMarkers = adapters.app.getBoardUrlSearch
+        ? getAddressDebugMarkers(adapters.app.getBoardUrlSearch())
+        : [];
     const { referenceBody, referenceHeaderExtra } = useDataTabParamReference({
+        addressDebugMarkers,
         excludedParamKeys,
         isZh,
         params: paramModeInteractive ? pageParams ?? {} : params,
@@ -168,9 +182,10 @@ export const DataTab: React.FC<DataTabProps> = ({
         sourceRoute,
         usedParamKeys,
     });
-    const showMockEditor = paramModeInteractive && paramSourceMode !== 'page';
+    const showMockEditor = paramModeInteractive && paramSourceMode === 'mock';
+    const showSimulatePanel = paramModeInteractive && simulateEnabled && paramSourceMode === 'simulate';
     const effectiveMockReadOnly = mockReadOnly ?? readOnly;
-    // 模拟参数同样支持 列表/JSON/复制：列表=可编辑行，JSON=只读快照（与页面参数视图口径一致）
+    // 参数列表同样支持 列表/JSON/复制：列表=可编辑行，JSON=只读快照（与页面参数视图口径一致）
     const [mockViewMode, setMockViewMode] = React.useState<'list' | 'json'>('list');
     const mockJsonText = React.useMemo(() => {
         try {
@@ -182,13 +197,15 @@ export const DataTab: React.FC<DataTabProps> = ({
     const handleCopyMockJson = React.useCallback(async () => {
         try {
             await copyTextToClipboard(mockJsonText);
-            antdMessage.success(isZh ? '模拟参数 JSON 已复制' : 'Mock params JSON copied');
+            antdMessage.success(isZh ? '参数列表 JSON 已复制' : 'Param list JSON copied');
         } catch {
             antdMessage.error(isZh ? '复制失败' : 'Copy failed');
         }
     }, [isZh, mockJsonText]);
     const pageParamsEmpty = Object.keys(pageParams || {}).length === 0;
-    const activeReferenceBody = showMockEditor ? (
+    const activeReferenceBody = showSimulatePanel ? (
+        <SimulateParamsPanel isZh={isZh} />
+    ) : showMockEditor ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {effectiveMockReadOnly ? (
                 <div
@@ -203,8 +220,8 @@ export const DataTab: React.FC<DataTabProps> = ({
                     }}
                 >
                     {isZh
-                        ? '看板右键入口默认只读模拟参数：点击头部「编辑」解锁后可修改（保存随编辑器统一提交）。'
-                        : 'Mock params are read-only from the board context: click Edit in the header to unlock.'}
+                        ? '看板右键入口默认只读参数列表：点击头部「编辑」解锁后可修改（保存随编辑器统一提交）。'
+                        : 'Param list is read-only from the board context: click Edit in the header to unlock.'}
                 </div>
             ) : null}
             {mockViewMode === 'json' ? (
@@ -263,8 +280,8 @@ export const DataTab: React.FC<DataTabProps> = ({
             }}
         >
             {isZh
-                ? '页面参数为空：当前从接口视角进入，未挂载看板页面上下文；切回「模拟参数」即可测试。'
-                : 'No live page params: opened from the API workspace without board context. Switch back to mock params to test.'}
+                ? '页面参数为空：当前从接口视角进入，未挂载看板页面上下文；切回「参数列表」即可测试。'
+                : 'No live page params: opened from the API workspace without board context. Switch back to the param list to test.'}
         </div>
     ) : referenceBody;
     const activeReferenceHeaderExtra = paramModeInteractive ? (
@@ -288,23 +305,6 @@ export const DataTab: React.FC<DataTabProps> = ({
                             <Tooltip
                                 title={
                                     isZh
-                                        ? '管理端模拟参数（sql_snippets.params）：数据 API 视角的预设测试值，可编辑、随保存持久化；从 /sqls 列表进入调试页时默认选中'
-                                        : 'Admin-side mock params (sql_snippets.params): preset values for API-only testing'
-                                }
-                            >
-                                <span>
-                                    {isZh ? '模拟参数' : 'Mock'}
-                                    {(missingMockKeys || []).length > 0 ? `(${missingMockKeys!.length})` : ''}
-                                </span>
-                            </Tooltip>
-                        ),
-                        value: 'mock',
-                    },
-                    {
-                        label: (
-                            <Tooltip
-                                title={
-                                    isZh
                                         ? '真实页面参数：页面变量池（共享/局部导出）+ 宿主组件自持状态参数（筛选/选中行等）的实时取值，只读；每行带来源标签（共享/局部/自身/循环），hover 查看数据流向；从看板右键查看数据源进入时默认选中'
                                         : 'Live page params from the mounted board page (read-only), each row tagged with its origin (shared/local/self/loop)'
                                 }
@@ -314,10 +314,45 @@ export const DataTab: React.FC<DataTabProps> = ({
                         ),
                         value: 'page',
                     },
+                    {
+                        label: (
+                            <Tooltip
+                                title={
+                                    isZh
+                                        ? '参数列表（sql_snippets.params）：数据 API 视角的预设测试值，可编辑、随保存持久化；从 /sqls 列表进入调试页时默认选中'
+                                        : 'Param list (sql_snippets.params): preset values for API-only testing'
+                                }
+                            >
+                                <span>
+                                    {isZh ? '参数列表' : 'List'}
+                                    {(missingMockKeys || []).length > 0 ? `(${missingMockKeys!.length})` : ''}
+                                </span>
+                            </Tooltip>
+                        ),
+                        value: 'mock',
+                    },
+                    ...(simulateEnabled
+                        ? [
+                              {
+                                  label: (
+                                      <Tooltip
+                                          title={
+                                              isZh
+                                                  ? '模拟参数：编辑真实接口参数并应用到整板（写回页面地址后全部组件重新取数）；仅看板右键入口提供'
+                                                  : 'Simulate: edit real API params and apply to the whole board (written back to the page address, all widgets refetch); board drawer only'
+                                          }
+                                      >
+                                          <span>{isZh ? '模拟参数' : 'Simulate'}</span>
+                                      </Tooltip>
+                                  ),
+                                  value: 'simulate',
+                              },
+                          ]
+                        : []),
                 ]}
                 size="small"
-                value={showMockEditor ? 'mock' : 'page'}
-                onChange={(next) => onParamSourceModeChange?.(next as 'mock' | 'page')}
+                value={showSimulatePanel ? 'simulate' : showMockEditor ? 'mock' : 'page'}
+                onChange={(next) => onParamSourceModeChange?.(next as 'mock' | 'page' | 'simulate')}
             />
             </ConfigProvider>
             {showMockEditor ? (
@@ -340,11 +375,11 @@ export const DataTab: React.FC<DataTabProps> = ({
                             />
                         </Tooltip>
                     </Space.Compact>
-                    <Tooltip title={isZh ? '复制模拟参数 JSON' : 'Copy mock params JSON'}>
+                    <Tooltip title={isZh ? '复制参数列表 JSON' : 'Copy param list JSON'}>
                         <Button icon={<CopyOutlined />} size="small" onClick={() => void handleCopyMockJson()} />
                     </Tooltip>
                 </>
-            ) : referenceHeaderExtra}
+            ) : showSimulatePanel ? null : referenceHeaderExtra}
         </Space>
     ) : referenceHeaderExtra;
     const isExecutableView = sqlViewMode === 'executable';

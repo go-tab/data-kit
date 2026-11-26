@@ -68,8 +68,9 @@ export const useSqlSourceEditor = ({
     const [description, setDescription] = useState(initialSourceDraft.description);
     const [meta, setMeta] = useState<SqlSourceMeta>(initialSourceDraft.meta || {});
     const [savedParams, setSavedParams] = useState<Record<string, any> | undefined>(initialSourceDraft.params);
-    // 运行/预览取值来源：mock=sql_snippets.params 的管理端模拟参数（可编辑）；page=看板页面挂载的真实页面参数。
-    const [paramSourceMode, setParamSourceMode] = useState<'mock' | 'page'>('mock');
+    // 运行/预览取值来源：mock=sql_snippets.params 的参数列表（可编辑）；page=看板页面挂载的真实页面参数；
+    // simulate=整板 URL 参数模拟（只改页面地址，编辑器运行底座与 page 一致）。
+    const [paramSourceMode, setParamSourceMode] = useState<'mock' | 'page' | 'simulate'>('mock');
     const paramSourceModeInitedRef = useRef(false);
     const [cacheTimeMs, setCacheTimeMs] = useState<number | undefined>(initialSourceDraft.cacheTimeMs);
     const [revision, setRevision] = useState<number | undefined>(initialSourceDraft.revision);
@@ -108,19 +109,19 @@ export const useSqlSourceEditor = ({
     // 真实页面参数（页面级命名空间）：includeManagedParams=true，同时带上共享变量(sharedParams)
     // 与各 owner 的局部导出变量(如表格选中行导出的 dataTable.selected.row_data)。
     // 编辑器右侧「页面参数」与「运行/预览」都以它为底座——在看板上选了表行后,
-    // 右键打开数据源即可直接用页面真实值在线调试,不必走模拟参数。不含本组件模拟参数。
+    // 右键打开数据源即可直接用页面真实值在线调试,不必走参数列表。不含本组件参数列表预设值。
     const boardOnlyParams = useDataSourceResolvedBoardParams({}, true);
     // 「页面参数」视图的完整口径：drawer（看板右键）场景下宿主组件自持的 React 状态参数
     // （筛选/分页/选中行等，如 rd/projects 的过滤条件——组件自己写、自己 SQL 再消费的
     // 自引用变量）也是实时生效值的一部分，按 shared ← 宿主 ← local 叠加展示；
     // 注意：这与编辑器「页面参数」模式的运行底座严格一致(见 runtimeParams)，
     // 而看板 widget 运行时只合并 shared←宿主(local 由页面代码显式 wiring)，两种口径在注释里别再混称；
-    // /sqls 接口视角的 params prop 是模拟参数(draft.params)，不能混入页面参数视图。
+    // /sqls 接口视角的 params prop 是参数列表(draft.params)，不能混入页面参数视图。
     const pageParams = useDataSourceResolvedBoardParams(mode === 'drawer' ? params || {} : {}, true);
     // 默认取值来源跟随进入路径：
     // - 看板右键「查看数据源」（mode=drawer）：存在实时页面参数时默认「页面参数」，让调试所见即线上所跑；
-    //   页面参数为空（如尚未导出变量的板）回退「模拟参数」，避免默认落在空面板上；
-    // - /sqls 列表单击进入的独立调试页（mode=page）：无页面上下文，恒默认「模拟参数」。
+    //   页面参数为空（如尚未导出变量的板）回退「参数列表」，避免默认落在空面板上；
+    // - /sqls 列表单击进入的独立调试页（mode=page）：无页面上下文，恒默认「参数列表」。
     // 仅在每次抽屉/页面打开时判定一次，之后允许用户手动切换不被实时参数变化打断。
     useEffect(() => {
         if (!visible) {
@@ -134,7 +135,7 @@ export const useSqlSourceEditor = ({
         const hasLivePageParams = mode === 'drawer' && Object.keys(pageParams || {}).length > 0;
         setParamSourceMode(hasLivePageParams ? 'page' : 'mock');
     }, [mode, pageParams, visible]);
-    // SQL 占位符引用了、但模拟参数还没预设的键：驱动“按占位符补齐”按钮与切换器上的数量提示
+    // SQL 占位符引用了、但参数列表还没预设的键：驱动“按占位符补齐”按钮与切换器上的数量提示
     const missingMockKeys = useMemo(
         () => usedParamKeys.filter((key) => !Object.prototype.hasOwnProperty.call(savedParams || {}, key)),
         [savedParams, usedParamKeys],
@@ -303,7 +304,7 @@ export const useSqlSourceEditor = ({
         meta,
         name,
         onSave,
-        // 「页面参数」模式的运行底座 = pageParams(与右侧列表同一口径):
+        // 「页面参数」模式的运行底座 = pageParams(与右侧列表同一口径)，「模拟参数」视图同用此底座:
         // drawer 场景必须把宿主自持参数(如 rd 面板四个筛选)一并发出,否则列表可见、运行却 MISSING;
         // /sqls 独立页的 pageParams 天然退化为 shared+local,与 executeQuery 内部底座等价。
         runtimeParams: paramSourceMode === 'mock' ? { ...(params || {}), ...(savedParams || {}) } : pageParams,
