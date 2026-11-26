@@ -103,9 +103,11 @@ export type {
     SqlSourceVTableConfig
 } from './core';
 export { SourceDescriptionHint } from './description';
-export { DatasourceEditorShell, LazySqlSourceEditor, SqlSourceEditorPage, SqlVersionDrawer } from './editor';
+export { DatasourceEditorShell, LazySqlSourceEditor, SqlSourceEditorPage, SqlVersionDrawer, getEmbedLabOpener, registerEmbedLabOpener } from './editor';
 export type {
     DatasourceEditorShellProps,
+    EmbedLabOpenContext,
+    EmbedLabOpener,
     SqlSourceEditorConfig,
     SqlSourceEditorProps,
     SqlVersionDrawerProps

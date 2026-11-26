@@ -1,4 +1,4 @@
-import { CopyOutlined, EyeOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons';
+import { CopyOutlined, ExperimentOutlined, EyeOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons';
 import { Dropdown, Tag, type MenuProps } from 'antd';
 import React from 'react';
 import { getDataSourceAppMessage, useDataSourcePageScope, useDataSourceSourceOutputVariables } from '../adapters/context';
@@ -10,6 +10,7 @@ import {
 } from '../core/pageRefreshQueue';
 import type { SqlSourceSectionKey } from './SqlSourceEditor/tabs/SectionTabs';
 import { copyTextToClipboard } from './SqlSourceEditor/SqlResultsPanel/helpers';
+import { getEmbedLabOpener } from './embedLabRegistry';
 import {
     buildSqlSourceEditorHashValue,
     claimSqlSourceEditorHash,
@@ -83,6 +84,16 @@ const buildMenuItems = (isZh: boolean, extraMenuItems: MenuProps['items'] = []):
         icon: <SyncOutlined />,
         label: isZh ? '刷新页面' : 'Refresh Page',
     },
+    // 嵌入测试台入口：宿主注入打开器后才渲染（仅开发态），点击跳伴随开发服务调参
+    ...(getEmbedLabOpener()
+        ? [
+              {
+                  key: EMBED_LAB_MENU_KEY,
+                  icon: <ExperimentOutlined />,
+                  label: isZh ? '嵌入测试' : 'Embed Test',
+              },
+          ]
+        : []),
 ];
 
 /**
@@ -90,6 +101,7 @@ const buildMenuItems = (isZh: boolean, extraMenuItems: MenuProps['items'] = []):
  */
 const OUTPUT_VAR_KEY_PREFIX = 'output-var:';
 const COPY_SOURCE_ROUTE_KEY = 'copy-source-route';
+const EMBED_LAB_MENU_KEY = 'embed-lab';
 
 /** 组件标识缩略：boards/quality-v2/qm2/category-table → qm2/category-table */
 const trimSourceKey = (sourceKey?: string) => {
@@ -315,6 +327,11 @@ export const DatasourceEditorShell: React.FC<DatasourceEditorShellProps> = ({
 
             if (event.key === 'refresh-page') {
                 void runWholePageRefresh(isZh, pageScope);
+                return;
+            }
+
+            if (event.key === EMBED_LAB_MENU_KEY) {
+                getEmbedLabOpener()?.({ sourceKey });
                 return;
             }
 

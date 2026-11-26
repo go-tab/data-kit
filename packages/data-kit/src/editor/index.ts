@@ -1,6 +1,8 @@
 export { SqlParamViewer } from './SqlParamViewer';
 export { DatasourceEditorShell } from './DatasourceEditorShell';
 export type { DatasourceEditorShellProps } from './DatasourceEditorShell';
+export { getEmbedLabOpener, registerEmbedLabOpener } from './embedLabRegistry';
+export type { EmbedLabOpenContext, EmbedLabOpener } from './embedLabRegistry';
 export { LazySqlSourceEditor } from './SqlSourceEditor/LazySqlSourceEditor';
 export { SqlSourceEditorPage } from './SqlSourceEditor';
 export type { SqlSourceEditorConfig, SqlSourceEditorProps } from './SqlSourceEditor';
