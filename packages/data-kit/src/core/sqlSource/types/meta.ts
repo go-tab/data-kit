@@ -19,6 +19,8 @@ export interface SqlSourceDraft {
     apiRoute: string;
     description: string;
     sql: string;
+    /** 公开投影剥离 SQL 正文后，服务端下发的模板参数键集（运行态缺参/依赖检测兜底）。 */
+    templateParamKeys?: string[];
     meta: SqlSourceMeta;
     configText?: string;
     cacheTimeMs?: number;

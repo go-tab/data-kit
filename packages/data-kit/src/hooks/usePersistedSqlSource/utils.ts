@@ -104,14 +104,16 @@ export const buildDraft = ({
         mainTable: snippet?.main_table || '',
         apiRoute: normalizeApiRoute(snippet?.api_route || binding?.apiRoute),
         description: snippet?.description || binding?.description || '',
-        sql: snippet?.sql_text || defaultSql || '',
+        sql: snippet ? snippet.sql_text || '' : defaultSql || '',
+        templateParamKeys: snippet?.template_param_keys,
         configText: snippet?.config_text,
         cacheTimeMs: normalizeSqlSourceCacheTimeMs(snippet?.cache_time_ms),
         params: parsePersistedSqlSourceParams(snippet?.params),
         revision: toOptionalNumber(snippet?.revision),
         hasPersistedConfig: persistedConfig,
-        // 没有片段却拿到了默认 SQL —— 说明这一槽位还没在库里配置过
-        usingDefaultSql: !snippet?.sql_text && Boolean(defaultSql && defaultSql.trim()),
+        // 没有片段却拿到了默认 SQL —— 说明这一槽位还没在库里配置过；
+        // 公开投影会剥离 sql_text，片段存在即视为已配置，不能误标「未配置」。
+        usingDefaultSql: !snippet && Boolean(defaultSql && defaultSql.trim()),
         meta: mergedMeta,
     };
 };

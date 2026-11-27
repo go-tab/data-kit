@@ -22,6 +22,7 @@ interface BootstrapPersistedSqlSourceOptions {
     setDatasources: (value: Array<{ id: number; name: string; type?: string }>) => void;
     setDraft: (value: SqlSourceDraft) => void;
     setIsInitializing: (value: boolean) => void;
+    setInitializationError: (value: unknown) => void;
     snippetId?: number | string;
     setTopicOptions: (value: Array<{ label: string; value: number }>) => void;
     stableBinding?: SqlSnippetBinding;
@@ -37,11 +38,13 @@ export const bootstrapPersistedSqlSource = async ({
     setDatasources,
     setDraft,
     setIsInitializing,
+    setInitializationError,
     snippetId,
     setTopicOptions,
     stableBinding,
 }: BootstrapPersistedSqlSourceOptions) => {
     setIsInitializing(true);
+    setInitializationError(undefined);
 
     try {
         const shouldLoadReferenceData = editingEnabled;
@@ -83,6 +86,10 @@ export const bootstrapPersistedSqlSource = async ({
                 datasourceId: snippet?.datasource_id ? Number(snippet.datasource_id) : defaultDsId,
             }),
         );
+    } catch (error) {
+        // 权限不足、登录失效与网络失败必须显式暴露；静默使用默认 SQL 会让编辑器看起来像正常降级。
+        setInitializationError(error);
+        throw error;
     } finally {
         setIsInitializing(false);
     }

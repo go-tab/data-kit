@@ -216,6 +216,12 @@ suffix when the same owner base is mounted more than once.
 | `getSQL` | `GET /sqls/{id}` | `SQLSnippet` |
 | `lookupSQLByRoute` | `GET /sqls/lookup?route=...` | `SQLSnippet` |
 | `lookupPublicSQLByRoute` | `GET /sqls/public-lookup?route=...` | `PublicSQLSnippet` |
+
+Release mode only uses `lookupPublicSQLByRoute`. If the host does not provide it,
+data-kit treats the snippet as unavailable and never falls back to the private
+`lookupSQLByRoute` endpoint. The public response excludes SQL text and datasource
+IDs, and only contains whitelisted rendering metadata with sensitive values
+redacted.
 | `createSQL` | `POST /sqls` | created `SQLSnippet` |
 | `updateSQL` | `PUT /sqls/{id}` | update result |
 | `previewSQL` | `POST /query/preview` | `{ sql: string }` |

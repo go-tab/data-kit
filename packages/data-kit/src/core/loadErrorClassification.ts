@@ -143,7 +143,7 @@ const TIMEOUT_PATTERN = /timed out|timeout|deadline exceeded|ora-01013/i;
 
 const detectKind = (loadError: string): LoadErrorKind => {
     // 权限/登录/路由态优先：这些是明确的平台错误码，先于驱动报文判定。
-    if (loadError.includes('ROUTE_ACCESS_DENIED') || loadError.includes('SCOPE_DENIED')) return 'denied';
+    if (loadError.includes('ROUTE_ACCESS_DENIED') || loadError.includes('SCOPE_DENIED') || loadError.includes('ACCESS_DENIED')) return 'denied';
     if (loadError.includes('ROUTE_AUTH_REQUIRED') || loadError.includes('AUTH_REQUIRED')) return 'auth';
     if (loadError.includes('ROUTE_DISABLED')) return 'route_disabled';
     if (loadError.includes('ROUTE_NOT_FOUND')) return 'route_missing';

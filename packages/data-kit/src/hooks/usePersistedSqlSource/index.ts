@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDataSourceAppMessage } from '../../adapters';
+import { classifyLoadError } from '../../core/loadErrorClassification';
 import {
     buildDefaultSqlSourceMeta,
     mergeSqlSourceMeta,
@@ -66,40 +67,61 @@ export const usePersistedSqlSource = ({
         buildDraft({ binding: stableBinding, defaultSql, defaultMeta: stableDefaultMeta, kind }),
     );
     const [isInitializing, setIsInitializing] = useState(true);
+    const [initializationError, setInitializationError] = useState<unknown>();
     const [datasources, setDatasources] = useState<Array<{ id: number; name: string; type?: string }>>([]);
     const [topicOptions, setTopicOptions] = useState<Array<{ label: string; value: number }>>([]);
+
+    const reportInitializationError = useCallback(
+        (error: unknown) => {
+            const detail = error instanceof Error ? error.message : JSON.stringify(error || '');
+            const classification = classifyLoadError(detail, i18n.resolvedLanguage);
+            if (classification) {
+                message.error(`${classification.label}：${classification.detail}`);
+                return;
+            }
+            message.error(isZh ? '数据源配置加载失败，请联系管理员检查权限' : 'Failed to load the data source configuration');
+        },
+        [i18n.resolvedLanguage, isZh, message],
+    );
 
     useEffect(() => {
         let cancelled = false;
 
         const run = async () => {
-            await bootstrapPersistedSqlSource({
-                defaultMeta: stableDefaultMeta,
-                defaultSql,
-                editingEnabled,
-                kind,
-                setDatasources: (value) => {
-                    if (!cancelled) setDatasources(value);
-                },
-                setDraft: (value) => {
-                    if (!cancelled) setDraft(value);
-                },
-                setIsInitializing: (value) => {
-                    if (!cancelled) setIsInitializing(value);
-                },
-                setTopicOptions: (value) => {
-                    if (!cancelled) setTopicOptions(value);
-                },
-                snippetId: stableSnippetId,
-                stableBinding,
-            });
+            try {
+                await bootstrapPersistedSqlSource({
+                    defaultMeta: stableDefaultMeta,
+                    defaultSql,
+                    editingEnabled,
+                    kind,
+                    setDatasources: (value) => {
+                        if (!cancelled) setDatasources(value);
+                    },
+                    setDraft: (value) => {
+                        if (!cancelled) setDraft(value);
+                    },
+                    setIsInitializing: (value) => {
+                        if (!cancelled) setIsInitializing(value);
+                    },
+                    setInitializationError: (value) => {
+                        if (!cancelled) setInitializationError(value);
+                    },
+                    setTopicOptions: (value) => {
+                        if (!cancelled) setTopicOptions(value);
+                    },
+                    snippetId: stableSnippetId,
+                    stableBinding,
+                });
+            } catch (error) {
+                if (!cancelled) reportInitializationError(error);
+            }
         };
 
         void run();
         return () => {
             cancelled = true;
         };
-    }, [defaultSql, editingEnabled, kind, stableBinding, stableDefaultMeta, stableSnippetId]);
+    }, [defaultSql, editingEnabled, kind, reportInitializationError, stableBinding, stableDefaultMeta, stableSnippetId]);
 
     const setSql = useCallback((sql: string) => {
         setDraft((currentDraft) => ({ ...currentDraft, sql }));
@@ -111,40 +133,54 @@ export const usePersistedSqlSource = ({
 
     const reloadReferenceData = useCallback(async (force = false) => {
         if (!editingEnabled) {
-            return;
+            return false;
         }
         if (!force) {
-            const referenceData = await loadSqlSourceReferenceData();
-            setDatasources(referenceData.datasources);
-            setTopicOptions(referenceData.topicOptions);
+            try {
+                const referenceData = await loadSqlSourceReferenceData();
+                setInitializationError(undefined);
+                setDatasources(referenceData.datasources);
+                setTopicOptions(referenceData.topicOptions);
 
-            setDraft((currentDraft) => {
-                if (currentDraft.datasourceId) return currentDraft;
+                setDraft((currentDraft) => {
+                    if (currentDraft.datasourceId) return currentDraft;
 
-                const fallbackDatasourceId = getDefaultDatasourceId(referenceData.datasources);
-                if (!fallbackDatasourceId) return currentDraft;
+                    const fallbackDatasourceId = getDefaultDatasourceId(referenceData.datasources);
+                    if (!fallbackDatasourceId) return currentDraft;
 
-                return {
-                    ...currentDraft,
-                    datasourceId: fallbackDatasourceId,
-                };
-            });
-            return;
+                    return {
+                        ...currentDraft,
+                        datasourceId: fallbackDatasourceId,
+                    };
+                });
+                return true;
+            } catch (error) {
+                setInitializationError(error);
+                reportInitializationError(error);
+                return false;
+            }
         }
-        await bootstrapPersistedSqlSource({
-            defaultMeta: stableDefaultMeta,
-            defaultSql,
-            editingEnabled,
-            force,
-            kind,
-            setDatasources,
-            setDraft,
-            setIsInitializing,
-            setTopicOptions,
-            snippetId: stableSnippetId,
-            stableBinding,
-        });
-    }, [defaultSql, editingEnabled, kind, stableBinding, stableDefaultMeta, stableSnippetId]);
+        try {
+            await bootstrapPersistedSqlSource({
+                defaultMeta: stableDefaultMeta,
+                defaultSql,
+                editingEnabled,
+                force,
+                kind,
+                setDatasources,
+                setDraft,
+                setIsInitializing,
+                setInitializationError,
+                setTopicOptions,
+                snippetId: stableSnippetId,
+                stableBinding,
+            });
+            return true;
+        } catch (error) {
+            reportInitializationError(error);
+            return false;
+        }
+    }, [defaultSql, editingEnabled, kind, reportInitializationError, stableBinding, stableDefaultMeta, stableSnippetId]);
 
     const saveDraft = useCallback(
         async (nextDraft: SqlSourceDraft, saveOptions?: SqlSourceSaveOptions) =>
@@ -183,6 +219,7 @@ export const usePersistedSqlSource = ({
     return {
         draft,
         isInitializing,
+        initializationError,
         datasources,
         topicOptions,
         setDraft,

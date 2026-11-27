@@ -24,6 +24,9 @@ export interface SqlSnippetRecord {
     description?: string;
     api_route?: string;
     sql_text?: string;
+    /** 公开投影不下发 SQL 正文时，服务端预提取的模板参数键集（缺参/依赖检测用）。 */
+    template_param_keys?: string[];
+    /** 私有编辑态为原始配置文本；发布态公开投影仅返回净化后的 config JSON。 */
     config_text?: string;
     cache_time_ms?: number | string | null;
     revision?: number | string | null;

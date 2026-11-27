@@ -42,6 +42,9 @@ export const invalidateSqlSnippetRouteCache = (route?: string) => {
     cacheState.referenceDataPromise = null;
 };
 
+const isRouteMissingError = (error: unknown) =>
+    Boolean(error && typeof error === 'object' && (error as Record<string, unknown>).code === 'ROUTE_NOT_FOUND');
+
 export const loadSqlSourceBasicReferenceData = async (force = false): Promise<BasicReferenceData> => {
     const { listDatasources, listTopics } = getDataSourceServices();
 
@@ -52,17 +55,17 @@ export const loadSqlSourceBasicReferenceData = async (force = false): Promise<Ba
         return cacheState.basicReferenceDataPromise;
     }
 
-    cacheState.basicReferenceDataPromise = Promise.all([listDatasources().catch(() => []), listTopics().catch(() => [])]).then(
-        ([datasourceItems, topicItems]) => {
-            const value = {
-                datasources: normalizeDatasources(datasourceItems || []),
-                topicOptions: normalizeTopics(topicItems || []),
-            };
-            cacheState.basicReferenceDataCache = value;
-            cacheState.basicReferenceDataPromise = null;
-            return value;
-        },
-    );
+    const request = Promise.all([listDatasources(), listTopics()]).then(([datasourceItems, topicItems]) => {
+        const value = {
+            datasources: normalizeDatasources(datasourceItems || []),
+            topicOptions: normalizeTopics(topicItems || []),
+        };
+        cacheState.basicReferenceDataCache = value;
+        return value;
+    });
+    cacheState.basicReferenceDataPromise = request.finally(() => {
+        cacheState.basicReferenceDataPromise = null;
+    });
 
     return cacheState.basicReferenceDataPromise;
 };
@@ -79,7 +82,7 @@ export const loadSqlSourceReferenceData = async (force = false): Promise<Referen
 
     cacheState.referenceDataPromise = Promise.all([
         loadSqlSourceBasicReferenceData(force),
-        listSQLSummaries().catch(() => []),
+        listSQLSummaries(),
     ]).then(([basicReferenceData, snippetItems]) => {
         cacheState.sqlSnippetSummaryCache = (snippetItems || []) as SqlSnippetRecord[];
         const value = {
@@ -88,8 +91,9 @@ export const loadSqlSourceReferenceData = async (force = false): Promise<Referen
             snippetSummaries: cacheState.sqlSnippetSummaryCache,
         };
         cacheState.referenceDataCache = value;
-        cacheState.referenceDataPromise = null;
         return value;
+    }).finally(() => {
+        cacheState.referenceDataPromise = null;
     });
 
     return cacheState.referenceDataPromise;
@@ -106,10 +110,8 @@ export const loadSqlSnippetSummaries = async (force = false): Promise<SqlSnippet
     }
 
     cacheState.sqlSnippetSummaryPromise = listSQLSummaries()
-        .catch(() => [])
         .then((items) => {
             cacheState.sqlSnippetSummaryCache = (items || []) as SqlSnippetRecord[];
-            cacheState.sqlSnippetSummaryPromise = null;
             if (cacheState.referenceDataCache) {
                 cacheState.referenceDataCache = {
                     ...cacheState.referenceDataCache,
@@ -117,6 +119,9 @@ export const loadSqlSnippetSummaries = async (force = false): Promise<SqlSnippet
                 };
             }
             return cacheState.sqlSnippetSummaryCache;
+        })
+        .finally(() => {
+            cacheState.sqlSnippetSummaryPromise = null;
         });
 
     return cacheState.sqlSnippetSummaryPromise;
@@ -129,21 +134,17 @@ export const loadSqlSnippetById = async (id: number | string, force = false): Pr
         return cacheState.sqlSnippetDetailByIdCache.get(cacheKey);
     }
 
-    try {
-        const record = (await getSQL(id)) as SqlSnippetRecord;
-        if (!record) {
-            return undefined;
-        }
-        cacheState.sqlSnippetDetailByIdCache.set(cacheKey, record);
-        const routeKey = normalizeRoute(record.api_route || record.binding_key);
-        if (routeKey) {
-            cacheState.sqlSnippetDetailByRouteCache.set(routeKey, record);
-        }
-        upsertSqlSnippetCache(record);
-        return record;
-    } catch {
+    const record = (await getSQL(id)) as SqlSnippetRecord;
+    if (!record) {
         return undefined;
     }
+    cacheState.sqlSnippetDetailByIdCache.set(cacheKey, record);
+    const routeKey = normalizeRoute(record.api_route || record.binding_key);
+    if (routeKey) {
+        cacheState.sqlSnippetDetailByRouteCache.set(routeKey, record);
+    }
+    upsertSqlSnippetCache(record);
+    return record;
 };
 
 export const loadSqlSnippetByRoute = async (route?: string, force = false): Promise<SqlSnippetRecord | undefined> => {
@@ -177,8 +178,10 @@ export const loadSqlSnippetByRoute = async (route?: string, force = false): Prom
             });
             upsertSqlSnippetCache(record);
             return record;
-        } catch {
-            continue;
+        } catch (error) {
+            if (!isRouteMissingError(error)) {
+                throw error;
+            }
         }
     }
 
@@ -186,9 +189,9 @@ export const loadSqlSnippetByRoute = async (route?: string, force = false): Prom
 };
 
 export const loadPublicSqlSnippetByRoute = async (route?: string, force = false): Promise<SqlSnippetRecord | undefined> => {
-    const { lookupPublicSQLByRoute, lookupSQLByRoute } = getDataSourceServices();
+    const { lookupPublicSQLByRoute } = getDataSourceServices();
     const routeCandidates = getSqlRouteLookupCandidates(route);
-    if (routeCandidates.length === 0) {
+    if (!lookupPublicSQLByRoute || routeCandidates.length === 0) {
         return undefined;
     }
 
@@ -202,11 +205,6 @@ export const loadPublicSqlSnippetByRoute = async (route?: string, force = false)
     }
 
     for (const routeKey of routeCandidates) {
-        const loader = lookupPublicSQLByRoute || lookupSQLByRoute;
-        if (!loader) {
-            return undefined;
-        }
-
         if (!force && cacheState.publicSqlSnippetByRoutePromise.has(routeKey)) {
             const inflight = cacheState.publicSqlSnippetByRoutePromise.get(routeKey);
             if (inflight) {
@@ -217,7 +215,8 @@ export const loadPublicSqlSnippetByRoute = async (route?: string, force = false)
             }
         }
 
-        const inflight = Promise.resolve(loader(routeKey))
+        const inflight = Promise.resolve()
+            .then(() => lookupPublicSQLByRoute(routeKey))
             .then((value) => {
                 const record = value as SqlSnippetRecord | undefined;
                 if (!record) {
@@ -229,7 +228,13 @@ export const loadPublicSqlSnippetByRoute = async (route?: string, force = false)
                 });
                 return record;
             })
-            .catch(() => undefined)
+            .catch((error: unknown) => {
+                // 未配置持久化片段是合法默认态；权限/登录/网络错误必须向上传递，不能伪装成未配置。
+                if (isRouteMissingError(error)) {
+                    return undefined;
+                }
+                throw error;
+            })
             .finally(() => {
                 cacheState.publicSqlSnippetByRoutePromise.delete(routeKey);
             });

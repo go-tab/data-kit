@@ -138,8 +138,8 @@ const extractUsedTemplateParamKeys = (sql: string): string[] => {
     return Array.from(paramKeys).sort();
 };
 
-const resolveMissingTemplateParamKeys = (sql: string, params: Record<string, any>) =>
-    extractUsedTemplateParamKeys(sql).filter((key) => {
+const resolveMissingTemplateParamKeys = (sql: string, params: Record<string, any>, fallbackKeys: string[] = []) =>
+    (sql ? extractUsedTemplateParamKeys(sql) : fallbackKeys).filter((key) => {
         const value = resolveTemplateParamValue(params, key);
         return value === undefined || value === null;
     });
@@ -225,7 +225,7 @@ export const useSqlSourceRows = <Row extends Record<string, any>>({
     const pendingForceFetchRef = useRef(false);
     const [forceFetchTick, setForceFetchTick] = useState(0);
 
-    const { draft, isInitializing, datasources, topicOptions, saveDraft, reloadReferenceData } = usePersistedSqlSource({
+    const { draft, isInitializing, initializationError, datasources, topicOptions, saveDraft, reloadReferenceData } = usePersistedSqlSource({
         binding,
         defaultSql,
         defaultMeta,
@@ -260,14 +260,18 @@ export const useSqlSourceRows = <Row extends Record<string, any>>({
         [draft.cacheTimeMs],
     );
     const missingTemplateParamKeys = useMemo(
-        () => resolveMissingTemplateParamKeys(sql, resolvedParams),
-        [resolvedParams, sql],
+        () => resolveMissingTemplateParamKeys(sql, resolvedParams, draft.templateParamKeys),
+        [draft.templateParamKeys, resolvedParams, sql],
     );
     const hasMissingTemplateParams = missingTemplateParamKeys.length > 0;
     const normalizedApiRoute = binding?.apiRoute || '';
     // 页面级依赖图：上报本数据源消费的参数键，检测是否形成循环依赖（含传递依赖，如 A→B→C→A）。
     // 一旦成环，停止本数据源查询，避免参数互相触发导致的无限 refetch。
-    const usedTemplateParamKeys = useMemo(() => extractUsedTemplateParamKeys(sql), [sql]);
+    // 公开投影不下发 SQL 正文时，用服务端预提取的键集兜底。
+    const usedTemplateParamKeys = useMemo(
+        () => (sql ? extractUsedTemplateParamKeys(sql) : draft.templateParamKeys ?? []),
+        [draft.templateParamKeys, sql],
+    );
     const dependencySourceId = normalizedApiRoute || draft.apiRoute || draft.name || undefined;
     const dependencyCyclePath = useDataSourceSourceConsumptionCycle(dependencySourceId, usedTemplateParamKeys);
     const hasDependencyCycle = Boolean(dependencyCyclePath && dependencyCyclePath.length > 0);
@@ -351,7 +355,8 @@ export const useSqlSourceRows = <Row extends Record<string, any>>({
             (useRouteBoundQuery ? Boolean(normalizedApiRoute) : !!datasourceId) &&
             !isInitializing &&
             // 注意不加 `!hasMissingTemplateParams`：前端不知道数据源默认值，不能替服务端下结论
-            !hasDependencyCycle,
+            !hasDependencyCycle &&
+            !initializationError,
         placeholderData: (previousData) => previousData,
         staleTime: resolvedCacheTime > 0 ? resolvedCacheTime : 0,
         gcTime: resolvedCacheTime > 0 ? resolvedCacheTime : 0,
@@ -368,7 +373,9 @@ export const useSqlSourceRows = <Row extends Record<string, any>>({
             ? `检测到循环依赖（已停止查询）：${dependencyCyclePath.join(' → ')}`
             : '';
 
+    const initializationErrorMessage = initializationError ? formatSourceError(initializationError) : null;
     const loadError =
+        initializationErrorMessage ||
         dependencyCycleMessage ||
         (queryError
             ? [missingTemplateParamMessage, formatSourceError(queryError)].filter(Boolean).join('\n')
