@@ -1,7 +1,7 @@
 {
     "name": "go-tab-data-kit",
     "private": true,
-    "version": "0.1.11",
+    "version": "0.1.12",
     "description": "Monorepo for the @go-tab data-kit package family: SQL data-source adapters, editor, hooks and reusable widgets.",
     "packageManager": "pnpm@12.23.0",
     "scripts": {
