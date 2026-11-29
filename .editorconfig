@@ -1,0 +1,13 @@
+# 编辑器层兜底：新建/保存文件统一 LF + UTF-8，
+# 与 .gitattributes 的 eol=lf 保持一致，避免 CRLF 混进库里。
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Markdown 的行尾双空格是有语义的换行，不要裁
+[*.md]
+trim_trailing_whitespace = false

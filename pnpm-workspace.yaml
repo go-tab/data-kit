@@ -1,0 +1,7 @@
+packages:
+  - 'packages/*'
+overrides:
+  '@types/react': '19.3.0'
+  '@types/react-dom': '19.3.0'
+allowBuilds:
+  esbuild: false

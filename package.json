@@ -1,0 +1,16 @@
+{
+    "name": "go-tab-data-kit",
+    "private": true,
+    "version": "0.1.11",
+    "description": "Monorepo for the @go-tab data-kit package family: SQL data-source adapters, editor, hooks and reusable widgets.",
+    "packageManager": "pnpm@12.23.0",
+    "scripts": {
+        "build": "pnpm run build:data-kit && pnpm run build:data-kit-widgets",
+        "build:data-kit": "pnpm --filter @go-tab/data-kit build",
+        "build:data-kit-widgets": "pnpm --filter @go-tab/data-kit-widgets build",
+        "check": "pnpm run build",
+        "pack": "pnpm run pack:data-kit && pnpm run pack:data-kit-widgets",
+        "pack:data-kit": "pnpm --filter @go-tab/data-kit run pack:local",
+        "pack:data-kit-widgets": "pnpm --filter @go-tab/data-kit-widgets run pack:local"
+    }
+}
