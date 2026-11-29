@@ -1,6 +1,7 @@
 {
     "name": "@go-tab/data-kit",
     "version": "0.1.12",
+    "license": "GPL-3.0-only",
     "description": "Standalone DataSource package extracted from @go-table/admin",
     "type": "module",
     "sideEffects": [

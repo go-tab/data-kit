@@ -39,3 +39,9 @@ npm publish --access public
 - 本仓只包含组件家族代码，不含任何宿主应用业务；与宿主仅通过 npm 版本与 OpenAPI 契约协作。
 - 产物（`dist/`、`output/`、`node_modules/`）不进版本库；发布构建由 `prepack` 钩子保证。
 - 文本文件统一 LF + UTF-8（见 `.editorconfig` / `.gitattributes`）。
+
+## 许可证
+
+Copyright (C) 2026 go-tab contributors
+
+本仓库两包均以 **GPL-3.0-only** 发布（见 [LICENSE](LICENSE)）：自由使用、修改与再分发，但衍生作品须以相同许可证开源。若宿主需要闭源分发组合产物，请评估 GPL 传染性或联系维护者另议授权。

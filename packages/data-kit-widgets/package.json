@@ -1,6 +1,7 @@
 {
     "name": "@go-tab/data-kit-widgets",
     "version": "0.1.12",
+    "license": "GPL-3.0-only",
     "description": "Reusable SQL data-source widgets built on @go-tab/data-kit",
     "type": "module",
     "sideEffects": [
