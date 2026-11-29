@@ -1,7 +1,7 @@
 {
-    "name": "@go-table/data-kit-widgets",
+    "name": "@go-tab/data-kit-widgets",
     "version": "0.1.11",
-    "description": "Reusable SQL data-source widgets built on @go-table/data-kit",
+    "description": "Reusable SQL data-source widgets built on @go-tab/data-kit",
     "type": "module",
     "sideEffects": [
         "**/*.css"
@@ -40,7 +40,7 @@
         "access": "public"
     },
     "dependencies": {
-        "@go-table/data-kit": "workspace:*"
+        "@go-tab/data-kit": "workspace:*"
     },
     "peerDependencies": {
         "@ant-design/icons": "^6.3.4",

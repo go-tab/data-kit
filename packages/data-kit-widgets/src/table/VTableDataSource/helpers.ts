@@ -3,7 +3,7 @@ import {
     resolveSqlSourceTableExportConfig,
     type SqlSourceConfigData,
     type SqlSourceDraft,
-} from '@go-table/data-kit';
+} from '@go-tab/data-kit';
 
 export const resolveVTableExportFields = (config?: SqlSourceConfigData) => {
     const resolvedExportConfig = resolveSqlSourceTableExportConfig(config);

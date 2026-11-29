@@ -1,4 +1,4 @@
-import { SqlSourceColumnConfig } from '@go-table/data-kit';
+import { SqlSourceColumnConfig } from '@go-tab/data-kit';
 import type { ColumnsType } from 'antd/es/table';
 
 export const DEFAULT_TABLE_COLUMN_WIDTH = 160;

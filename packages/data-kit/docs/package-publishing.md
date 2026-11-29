@@ -2,8 +2,8 @@
 
 This repository should stay as one monorepo for the Data Kit family:
 
-- `@go-table/data-kit`
-- `@go-table/data-kit-widgets`
+- `@go-tab/data-kit`
+- `@go-tab/data-kit-widgets`
 - future packages such as templates, business-page kits, or adapters
 
 Publish each package separately under the same npm scope. Consumers install the
@@ -12,10 +12,10 @@ repository.
 
 ## Recommended Package Split
 
-- `@go-table/data-kit`: core adapters, hooks, selectors, SQL editor, OpenAPI contract.
-- `@go-table/data-kit-widgets`: reusable data-backed widgets such as selectors,
+- `@go-tab/data-kit`: core adapters, hooks, selectors, SQL editor, OpenAPI contract.
+- `@go-tab/data-kit-widgets`: reusable data-backed widgets such as selectors,
   tables, charts, and indicator cards.
-- `@go-table/data-kit-templates`: optional future package for business templates or
+- `@go-tab/data-kit-templates`: optional future package for business templates or
   page-level compositions that are more opinionated than generic widgets.
 
 Keep app-specific admin pages in `@go-table/admin` until their inputs, routes,
@@ -42,21 +42,21 @@ publish to the same registry.
 Run builds before packing or publishing:
 
 ```bash
-pnpm --filter @go-table/data-kit build
-pnpm --filter @go-table/data-kit-widgets build
+pnpm --filter @go-tab/data-kit build
+pnpm --filter @go-tab/data-kit-widgets build
 ```
 
 Create local tarballs for smoke testing:
 
 ```bash
-pnpm --filter @go-table/data-kit pack --pack-destination output
-pnpm --filter @go-table/data-kit-widgets pack --pack-destination output
+pnpm --filter @go-tab/data-kit pack --pack-destination output
+pnpm --filter @go-tab/data-kit-widgets pack --pack-destination output
 ```
 
 Install the generated tarball in a separate host app and verify:
 
 - `DataSourceAdaptersProvider` is configured.
-- `@go-table/data-kit/style.css` is imported when editor or selector UI is used.
+- `@go-tab/data-kit/style.css` is imported when editor or selector UI is used.
 - peer dependencies such as React, antd, i18next, and VTable are present.
 
 ## Publishing Commands
@@ -64,8 +64,8 @@ Install the generated tarball in a separate host app and verify:
 Publish individual packages:
 
 ```bash
-pnpm --filter @go-table/data-kit publish --no-git-checks
-pnpm --filter @go-table/data-kit-widgets publish --no-git-checks
+pnpm --filter @go-tab/data-kit publish --no-git-checks
+pnpm --filter @go-tab/data-kit-widgets publish --no-git-checks
 ```
 
 Or publish all unpublished workspace packages:
@@ -92,10 +92,10 @@ For npmjs, store the publish token as `NPM_TOKEN`. For GitHub Packages, use
 
 ## Page Extraction Guidance
 
-Admin pages should not move into `@go-table/data-kit-widgets` directly. Split them
+Admin pages should not move into `@go-tab/data-kit-widgets` directly. Split them
 in this order:
 
-1. Move generic widgets into `@go-table/data-kit-widgets`.
+1. Move generic widgets into `@go-tab/data-kit-widgets`.
 2. Move reusable layout sections and page blocks into a template package.
 3. Keep concrete business pages in admin until they can be configured by props,
    route contracts, SQL preset registries, and OpenAPI-backed services.

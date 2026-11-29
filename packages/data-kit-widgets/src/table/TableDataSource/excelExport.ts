@@ -1,5 +1,5 @@
-import type { SqlSourceColumnConfig } from '@go-table/data-kit';
-import { resolveColumnChildren } from '@go-table/data-kit';
+import type { SqlSourceColumnConfig } from '@go-tab/data-kit';
+import { resolveColumnChildren } from '@go-tab/data-kit';
 import type { ColumnsType } from 'antd/es/table';
 import { buildColumnDisplayValue } from './runtime';
 

@@ -1,6 +1,6 @@
-# @go-table/data-kit Host Integration
+# @go-tab/data-kit Host Integration
 
-`@go-table/data-kit` is a browser React package for SQL-backed data source UI.
+`@go-tab/data-kit` is a browser React package for SQL-backed data source UI.
 It does not own HTTP, auth, routing, or database execution by itself. A host
 application wires those capabilities through `DataSourceAdaptersProvider`.
 
@@ -68,7 +68,7 @@ async function requestData<T>(url: string, options?: RequestInit): Promise<T> {
 The minimum service adapter for the editor and SQL-backed selectors is:
 
 ```ts
-import type { DataSourceAdapterOverrides } from '@go-table/data-kit';
+import type { DataSourceAdapterOverrides } from '@go-tab/data-kit';
 
 const API_BASE = '/go-table1/v2/api';
 
@@ -117,8 +117,8 @@ import { App, message } from 'antd';
 import {
   DataSourceAdaptersProvider,
   type DataSourceAdapterOverrides,
-} from '@go-table/data-kit';
-import '@go-table/data-kit/style.css';
+} from '@go-tab/data-kit';
+import '@go-tab/data-kit/style.css';
 
 const emptyBoardParams: Record<string, unknown> = {};
 
@@ -162,7 +162,7 @@ export function DataKitHostProvider({ children }: { children: React.ReactNode })
 
 ## SQL Source Event Scripts
 
-Saved SQL source event scripts are opt-in. `@go-table/data-kit` does not execute
+Saved SQL source event scripts are opt-in. `@go-tab/data-kit` does not execute
 script text by itself. If a trusted host application wants to keep script-based
 events, it must provide `app.runSqlSourceEventScript`:
 
@@ -230,7 +230,7 @@ redacted.
 
 ## Runtime Notes
 
-- Import `@go-table/data-kit/style.css` once in the host application.
+- Import `@go-tab/data-kit/style.css` once in the host application.
 - SQL editor components use browser APIs such as `window` and `document`; SSR
   apps should load them client-side.
 - `@monaco-editor/react` and `monaco-editor` are optional peer dependencies.

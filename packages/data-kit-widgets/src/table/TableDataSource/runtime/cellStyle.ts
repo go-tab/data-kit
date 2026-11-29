@@ -1,4 +1,4 @@
-import { SqlSourceColumnConfig, SqlSourceColumnCellStyleRule } from '@go-table/data-kit';
+import { SqlSourceColumnConfig, SqlSourceColumnCellStyleRule } from '@go-tab/data-kit';
 import type { ColumnsType } from 'antd/es/table';
 import React from 'react';
 import { ExtendedSqlSourceColumnConfig, getConfigDataIndex } from './types';

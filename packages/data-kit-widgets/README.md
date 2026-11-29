@@ -1,6 +1,6 @@
-# @go-table/data-kit-widgets
+# @go-tab/data-kit-widgets
 
-Reusable SQL data-source widgets built on top of `@go-table/data-kit`.
+Reusable SQL data-source widgets built on top of `@go-tab/data-kit`.
 
 This package is the home for generic data-backed UI pieces. Keep domain-specific
 pages and presets, such as quality-board layouts, outside this package.
@@ -19,12 +19,12 @@ pages and presets, such as quality-board layouts, outside this package.
 
 ## Host requirements
 
-The host app must configure `@go-table/data-kit` first:
+The host app must configure `@go-tab/data-kit` first:
 
 - wrap the app with `DataSourceAdaptersProvider`
 - provide app, board-runtime, and service adapters
-- import `@go-table/data-kit/style.css` if the editor or selector UI is used
-- import `@go-table/data-kit-widgets/style.css` if table widgets are used
+- import `@go-tab/data-kit/style.css` if the editor or selector UI is used
+- import `@go-tab/data-kit-widgets/style.css` if table widgets are used
 
 SQL source event scripts are executed only when the host explicitly provides
 `app.runSqlSourceEventScript` through `DataSourceAdaptersProvider`. Public or
@@ -38,19 +38,19 @@ See:
 ## Package imports
 
 ```ts
-import { DataSourceButtonSelect } from '@go-table/data-kit-widgets/controls';
-import { TableDataSource, VTableDataSource } from '@go-table/data-kit-widgets/table';
+import { DataSourceButtonSelect } from '@go-tab/data-kit-widgets/controls';
+import { TableDataSource, VTableDataSource } from '@go-tab/data-kit-widgets/table';
 ```
 
 The root entry also re-exports the current public widgets:
 
 ```ts
-import { DataSourceDropdownSelect, TableDataSource } from '@go-table/data-kit-widgets';
+import { DataSourceDropdownSelect, TableDataSource } from '@go-tab/data-kit-widgets';
 ```
 
 ## Publishing model
 
-Keep `@go-table/data-kit`, `@go-table/data-kit-widgets`, and future companion packages in
+Keep `@go-tab/data-kit`, `@go-tab/data-kit-widgets`, and future companion packages in
 one monorepo. Publish them as separate scoped packages from the same repository
 so consumers can discover the ecosystem without jumping across repos.
 
@@ -64,12 +64,12 @@ Recommended private registry setup:
 Useful release commands:
 
 ```bash
-pnpm --filter @go-table/data-kit build
-pnpm --filter @go-table/data-kit-widgets build
-pnpm --filter @go-table/data-kit pack --pack-destination output
-pnpm --filter @go-table/data-kit-widgets pack --pack-destination output
-pnpm --filter @go-table/data-kit publish --no-git-checks
-pnpm --filter @go-table/data-kit-widgets publish --no-git-checks
+pnpm --filter @go-tab/data-kit build
+pnpm --filter @go-tab/data-kit-widgets build
+pnpm --filter @go-tab/data-kit pack --pack-destination output
+pnpm --filter @go-tab/data-kit-widgets pack --pack-destination output
+pnpm --filter @go-tab/data-kit publish --no-git-checks
+pnpm --filter @go-tab/data-kit-widgets publish --no-git-checks
 ```
 
 For public npm, keep `publishConfig.access=public`. For a company registry, add
@@ -79,13 +79,13 @@ through CI `.npmrc`.
 ## Build flow
 
 ```bash
-pnpm --filter @go-table/data-kit-widgets build
+pnpm --filter @go-tab/data-kit-widgets build
 ```
 
 To create a local tarball:
 
 ```bash
-pnpm --filter @go-table/data-kit-widgets run pack:local
+pnpm --filter @go-tab/data-kit-widgets run pack:local
 ```
 
 The generated package file is written to:

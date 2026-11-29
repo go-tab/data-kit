@@ -1,4 +1,4 @@
-import { SqlSourceColumnConfig } from '@go-table/data-kit';
+import { SqlSourceColumnConfig } from '@go-tab/data-kit';
 import { getConfigDataIndex } from './types';
 import { resolveNumericValue } from './displayValue';
 

@@ -1,6 +1,6 @@
 import type { ColumnsType } from 'antd/es/table';
 import type { TableProps } from 'antd/es/table';
-import type { SqlSnippetBinding, SqlSourceMeta } from '@go-table/data-kit';
+import type { SqlSnippetBinding, SqlSourceMeta } from '@go-tab/data-kit';
 
 export interface TableDataSourceProps<Row extends Record<string, unknown>> {
     binding: SqlSnippetBinding;

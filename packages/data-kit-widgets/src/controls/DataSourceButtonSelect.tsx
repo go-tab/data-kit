@@ -1,5 +1,5 @@
 import React from 'react';
-import { SqlButtonSelect, type SqlSnippetBinding, type SqlSourceMeta } from '@go-table/data-kit';
+import { SqlButtonSelect, type SqlSnippetBinding, type SqlSourceMeta } from '@go-tab/data-kit';
 
 type SqlButtonSelectComponentProps = React.ComponentProps<typeof SqlButtonSelect>;
 

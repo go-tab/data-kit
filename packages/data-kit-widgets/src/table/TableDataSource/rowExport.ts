@@ -1,4 +1,4 @@
-import type { SqlSourceConfigData } from '@go-table/data-kit';
+import type { SqlSourceConfigData } from '@go-tab/data-kit';
 
 const buildColumnExportFields = (
     columns: Array<Record<string, any>> | undefined,

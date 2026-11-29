@@ -1,4 +1,4 @@
-import type { SqlSourceColumnConfig } from '@go-table/data-kit';
+import type { SqlSourceColumnConfig } from '@go-tab/data-kit';
 import { getConfigDataIndex } from './types';
 
 // mergeCell 适配器：契约键 SqlSourceColumnConfig.mergeCell 语义 = 连续同值纵向合并

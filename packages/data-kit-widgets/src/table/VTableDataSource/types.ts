@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import type { SqlSnippetBinding, SqlSourceColumnConfig, SqlSourceDraft, SqlSourceMeta } from '@go-table/data-kit';
+import type { SqlSnippetBinding, SqlSourceColumnConfig, SqlSourceDraft, SqlSourceMeta } from '@go-tab/data-kit';
 
 export interface VTableDataSourceBuildContext {
     datasourceId?: number;

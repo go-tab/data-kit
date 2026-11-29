@@ -1,4 +1,4 @@
-import type { SqlSourceMeta } from '@go-table/data-kit';
+import type { SqlSourceMeta } from '@go-tab/data-kit';
 
 export const qualityReportTableDefaultMeta: SqlSourceMeta = {
     config: {

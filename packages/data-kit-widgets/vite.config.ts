@@ -12,7 +12,7 @@ const externalDeps = [
     '@tanstack/react-query',
     '@monaco-editor/react',
     'monaco-editor',
-    '@go-table/data-kit',
+    '@go-tab/data-kit',
     '@visactor/vtable',
 ];
 

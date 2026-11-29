@@ -5,7 +5,7 @@ import {
     LazySqlSourceEditor,
     type SqlSourceDraft,
     type SqlSourceTopicOption,
-} from '@go-table/data-kit';
+} from '@go-tab/data-kit';
 import { buildTableColumnMeta } from './runtime';
 
 interface TableSqlEditorProps {

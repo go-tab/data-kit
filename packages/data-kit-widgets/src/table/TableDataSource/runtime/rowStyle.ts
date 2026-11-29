@@ -1,4 +1,4 @@
-import { runSqlSourceEvent, DataSourceAdapters, SqlSourceConfigData, SqlSourceEventConfig, SqlSourceTableRowStyleRule } from '@go-table/data-kit';
+import { runSqlSourceEvent, DataSourceAdapters, SqlSourceConfigData, SqlSourceEventConfig, SqlSourceTableRowStyleRule } from '@go-tab/data-kit';
 import React from 'react';
 
 export const normalizeRuleValue = (value: unknown) => String(value ?? '').trim();
