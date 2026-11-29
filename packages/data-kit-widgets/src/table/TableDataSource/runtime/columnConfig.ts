@@ -1,4 +1,4 @@
-import { SqlSourceColumnConfig } from '@gobi/data-kit';
+import { SqlSourceColumnConfig } from '@go-table/data-kit';
 import type { ColumnsType } from 'antd/es/table';
 import React from 'react';
 import { DEFAULT_TABLE_COLUMN_WIDTH, ExtendedSqlSourceColumnConfig, getColumnKey, getConfigDataIndex } from './types';

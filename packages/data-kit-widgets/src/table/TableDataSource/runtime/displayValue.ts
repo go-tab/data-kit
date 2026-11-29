@@ -1,4 +1,4 @@
-import { buildColumnDisplayValue } from '@gobi/data-kit';
+import { buildColumnDisplayValue } from '@go-table/data-kit';
 import { CopyOutlined } from '@ant-design/icons';
 import { Button, Popover } from 'antd';
 import React from 'react';
@@ -23,7 +23,7 @@ export {
     buildColumnFieldFormatPreset as buildFieldFormatPreset,
     columnFormatterMap as formatterMap,
     parseColumnNumeric as resolveNumericValue,
-} from '@gobi/data-kit';
+} from '@go-table/data-kit';
 
 export const buildTextOverflowTooltipCell = (config: ExtendedSqlSourceColumnConfig, rawValue: unknown) => {
     const displayValue = buildColumnDisplayValue(config, rawValue);

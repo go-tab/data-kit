@@ -1,6 +1,6 @@
 import React from 'react';
 import * as VTable from '@visactor/vtable';
-import type { DataSourceAdapters } from '@gobi/data-kit';
+import type { DataSourceAdapters } from '@go-table/data-kit';
 
 // The imperative VisActor table lifecycle is isolated here so the public data
 // source component stays closer to a declarative React shell.

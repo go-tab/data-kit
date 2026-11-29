@@ -26,7 +26,7 @@ import {
     useDataSourceBoardRuntimeMode,
     useRegisterDataSourceManagedParams,
     useSqlSourceRows,
-} from '@gobi/data-kit';
+} from '@go-table/data-kit';
 import type { MenuProps } from 'antd';
 import React from 'react';
 import { useTranslation } from 'react-i18next';

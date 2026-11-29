@@ -1,5 +1,5 @@
 import React from 'react';
-import { SqlSelect, type SqlSnippetBinding, type SqlSourceMeta } from '@gobi/data-kit';
+import { SqlSelect, type SqlSnippetBinding, type SqlSourceMeta } from '@go-table/data-kit';
 
 type SqlSelectComponentProps = React.ComponentProps<typeof SqlSelect>;
 

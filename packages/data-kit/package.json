@@ -1,7 +1,7 @@
 {
-    "name": "@gobi/data-kit",
+    "name": "@go-table/data-kit",
     "version": "0.1.11",
-    "description": "Standalone DataSource package extracted from @gobi/admin",
+    "description": "Standalone DataSource package extracted from @go-table/admin",
     "type": "module",
     "sideEffects": [
         "**/*.css"

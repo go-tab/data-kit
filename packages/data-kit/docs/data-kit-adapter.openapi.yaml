@@ -3,13 +3,13 @@ info:
   title: Gobi Data Kit Adapter API
   version: 0.1.0
   description: |
-    HTTP contract expected by @gobi/data-kit host service adapters.
+    HTTP contract expected by @go-table/data-kit host service adapters.
 
     The UI package does not call these endpoints directly. A host application
     should implement DataSourceServicesAdapter functions and may use this API
     shape behind those functions. HTTP responses use a standard envelope:
     { code, message, data, meta }. Adapter functions should usually return the
-    unwrapped data field to @gobi/data-kit.
+    unwrapped data field to @go-table/data-kit.
 servers:
   - url: /go-table1/v2/api
     description: Default Go-Table1 backend prefix
@@ -39,7 +39,7 @@ paths:
       tags: [DataSources]
       operationId: createDatasource
       summary: Create a data source
-      description: Not required by @gobi/data-kit, but used by the full admin UI.
+      description: Not required by @go-table/data-kit, but used by the full admin UI.
       requestBody:
         required: true
         content:
@@ -58,7 +58,7 @@ paths:
       tags: [DataSources]
       operationId: updateDatasource
       summary: Update a data source
-      description: Not required by @gobi/data-kit, but used by the full admin UI.
+      description: Not required by @go-table/data-kit, but used by the full admin UI.
       parameters:
         - $ref: "#/components/parameters/Id"
       requestBody:
@@ -78,7 +78,7 @@ paths:
       tags: [DataSources]
       operationId: deleteDatasource
       summary: Delete a data source
-      description: Not required by @gobi/data-kit, but used by the full admin UI.
+      description: Not required by @go-table/data-kit, but used by the full admin UI.
       parameters:
         - $ref: "#/components/parameters/Id"
       responses:
@@ -93,7 +93,7 @@ paths:
       tags: [DataSources]
       operationId: testDatasource
       summary: Test a data source connection
-      description: Not required by @gobi/data-kit, but useful for host admin screens.
+      description: Not required by @go-table/data-kit, but useful for host admin screens.
       requestBody:
         required: true
         content:
@@ -131,7 +131,7 @@ paths:
       tags: [Topics]
       operationId: createTopic
       summary: Create a topic
-      description: Not required by @gobi/data-kit, but used by the full admin UI.
+      description: Not required by @go-table/data-kit, but used by the full admin UI.
       requestBody:
         required: true
         content:
@@ -150,7 +150,7 @@ paths:
       tags: [Topics]
       operationId: updateTopic
       summary: Update a topic
-      description: Not required by @gobi/data-kit, but used by the full admin UI.
+      description: Not required by @go-table/data-kit, but used by the full admin UI.
       parameters:
         - $ref: "#/components/parameters/Id"
       requestBody:
@@ -170,7 +170,7 @@ paths:
       tags: [Topics]
       operationId: deleteTopic
       summary: Delete a topic
-      description: Not required by @gobi/data-kit, but used by the full admin UI.
+      description: Not required by @go-table/data-kit, but used by the full admin UI.
       parameters:
         - $ref: "#/components/parameters/Id"
       responses:

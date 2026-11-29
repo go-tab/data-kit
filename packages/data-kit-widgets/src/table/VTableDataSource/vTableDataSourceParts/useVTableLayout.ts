@@ -1,5 +1,5 @@
 import { resolveNumericHeight, toFinitePositiveNumber } from './config';
-import type { SqlSourceConfigData } from '@gobi/data-kit';
+import type { SqlSourceConfigData } from '@go-table/data-kit';
 import React from 'react';
 
 interface UseVTableLayoutArgs {

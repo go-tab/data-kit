@@ -11,7 +11,7 @@ import {
     useDataSourceShareRestrictions,
     useRegisterDataSourceManagedParams,
     type DataSourceAdapters,
-} from '@gobi/data-kit';
+} from '@go-table/data-kit';
 import type { ColumnsType, TableProps } from 'antd/es/table';
 import { applyTableColumnConfig, resolveAntdTableRowStyle, resolveMergeSelectedCellRecords, triggerTableRowEvent } from './runtime';
 import { downloadTableAsXlsx } from './excelExport';

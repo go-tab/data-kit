@@ -1,4 +1,4 @@
-# @gobi/data-kit
+# @go-table/data-kit
 
 This package is a standalone `pnpm` package for the shared `DataSource` module.
 
@@ -31,7 +31,7 @@ inject app, board-runtime, and service adapters. See:
 
 ## Backend contract
 
-`@gobi/data-kit` does not call a backend directly. It calls the host-provided
+`@go-table/data-kit` does not call a backend directly. It calls the host-provided
 `DataSourceServicesAdapter`.
 
 For teams implementing a compatible backend, the HTTP contract is documented in:
@@ -51,7 +51,7 @@ The default HTTP response shape is:
 ```
 
 Host adapter functions should normally unwrap the envelope and return `data` to
-`@gobi/data-kit`.
+`@go-table/data-kit`.
 
 ## Source Of Truth
 
@@ -59,14 +59,14 @@ The package source of truth is:
 
 - `packages/data-kit/src`
 
-`@gobi/admin` now resolves its `@gobi/data-kit*` imports directly to this source tree through local TypeScript and Vite aliases.
+`@go-table/admin` now resolves its `@go-table/data-kit*` imports directly to this source tree through local TypeScript and Vite aliases.
 
-There is no longer a mirrored `DataSource` copy under `@gobi/admin`.
+There is no longer a mirrored `DataSource` copy under `@go-table/admin`.
 
 ## Build flow
 
 ```bash
-pnpm --filter @gobi/data-kit run build
+pnpm --filter @go-table/data-kit run build
 ```
 
 That command emits a library build into `dist/`.
@@ -74,7 +74,7 @@ That command emits a library build into `dist/`.
 To create a local tarball that can be copied to another project:
 
 ```bash
-pnpm --filter @gobi/data-kit run pack:local
+pnpm --filter @go-table/data-kit run pack:local
 ```
 
 The generated package file is written to:
@@ -88,7 +88,7 @@ When a host app saves SQL source config, there are two independent refresh conce
 1. route/snippet lookup cache
 2. row-result query cache
 
-`@gobi/data-kit` now supports both:
+`@go-table/data-kit` now supports both:
 
 - route-level SQL snippet caches can be invalidated after save
 - `useSqlSourceRows` query keys include a draft signature, so config/meta/configText changes produce a new query identity
@@ -110,8 +110,8 @@ A runnable integration skeleton lives in:
 Useful local checks:
 
 ```bash
-pnpm --filter @gobi/data-kit run build
-pnpm --filter @gobi/data-kit run pack:local
+pnpm --filter @go-table/data-kit run build
+pnpm --filter @go-table/data-kit run pack:local
 ```
 
 The integration guide shows:
@@ -140,6 +140,6 @@ the returned owner key into `syncParamsByExportFields(..., { ownerKey })`. This
 keeps multiple data-source widgets from silently overwriting or clearing each
 other's exported params.
 
-The current `@gobi/admin` app-level adapter wiring stays in:
+The current `@go-table/admin` app-level adapter wiring stays in:
 
 - `packages/gobi/admin/src/Common/DataSourceAppProvider.tsx`

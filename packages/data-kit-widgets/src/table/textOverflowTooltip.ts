@@ -1,5 +1,5 @@
-import type { SqlSourceColumnConfig, SqlSourceColumnTextOverflowTooltipConfig } from '@gobi/data-kit';
-import { resolveColumnChildren } from '@gobi/data-kit';
+import type { SqlSourceColumnConfig, SqlSourceColumnTextOverflowTooltipConfig } from '@go-table/data-kit';
+import { resolveColumnChildren } from '@go-table/data-kit';
 
 export const DEFAULT_TEXT_OVERFLOW_TOOLTIP_SHOW_DELAY = 180;
 export const DEFAULT_TEXT_OVERFLOW_TOOLTIP_HIDE_DELAY = 90;

@@ -1,4 +1,4 @@
-import type { SqlSourceConfigData } from '@gobi/data-kit';
+import type { SqlSourceConfigData } from '@go-table/data-kit';
 import type { PaginationProps } from 'antd';
 import type React from 'react';
 
