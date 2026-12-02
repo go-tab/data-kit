@@ -187,7 +187,11 @@ overrides:
 
 importers:
 
-  .: {}
+  .:
+    devDependencies:
+      '@typescript/typescript6':
+        specifier: ^6.0.2
+        version: 6.0.2
 
   packages/data-kit:
     dependencies:
@@ -241,7 +245,7 @@ importers:
         specifier: ^6.3.4
         version: 6.3.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@go-tab/data-kit':
-        specifier: ^0.1.13
+        specifier: ^0.1.14
         version: link:../data-kit
       '@monaco-editor/react':
         specifier: ^4.7.0
@@ -987,6 +991,10 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@typescript/typescript6@6.0.2':
+    resolution: {integrity: sha512-mbCddXd+jm7hfx7w2YU64/Av4/NqqeG3GoRZgxPcgoTxYjhrcfJRw9ULch71SS4G+Q3bOXFhRvPqjguN0Hyp5w==}
+    hasBin: true
+
   '@visactor/vdataset@1.0.29':
     resolution: {integrity: sha512-C78B0bo8CInBcKuOjn8CUTvQ7lT9g1ZsX+uo91eNoc+9OTWxIkjNBM26Ohmvvjy7c4nCCkojFBvmsKzRSCGHcQ==}
 
@@ -1443,6 +1451,11 @@ packages:
 
   typedarray@0.0.7:
     resolution: {integrity: sha512-ueeb9YybpjhivjbHP2LdFDAjbS948fGEPj+ACAMs4xCMmh72OCOMQWBQKlaN4ZNQ04yfLSDLSx1tGRIoWimObQ==}
+
+  typescript@6.0.3:
+    resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
+    engines: {node: '>=14.17'}
+    hasBin: true
 
   typescript@7.0.2:
     resolution: {integrity: sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==}
@@ -2136,6 +2149,10 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
+  '@typescript/typescript6@6.0.2':
+    dependencies:
+      '@typescript/old': typescript@6.0.3
+
   '@visactor/vdataset@1.0.29':
     dependencies:
       '@turf/flatten': 6.5.0
@@ -2654,6 +2671,8 @@ snapshots:
   typedarray@0.0.6: {}
 
   typedarray@0.0.7: {}
+
+  typescript@6.0.3: {}
 
   typescript@7.0.2:
     optionalDependencies:

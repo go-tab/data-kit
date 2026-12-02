@@ -8,9 +8,13 @@
         "build": "pnpm run build:data-kit && pnpm run build:data-kit-widgets",
         "build:data-kit": "pnpm --filter @go-tab/data-kit build",
         "build:data-kit-widgets": "pnpm --filter @go-tab/data-kit-widgets build",
-        "check": "pnpm run build",
-        "pack": "pnpm run pack:data-kit && pnpm run pack:data-kit-widgets",
+        "check:antd-compat": "node ./scripts/check-antd-compat.mjs",
+        "check": "pnpm run check:antd-compat && pnpm run build",
+        "pack": "pnpm run check:antd-compat && pnpm run pack:data-kit && pnpm run pack:data-kit-widgets",
         "pack:data-kit": "pnpm --filter @go-tab/data-kit run pack:local",
         "pack:data-kit-widgets": "pnpm --filter @go-tab/data-kit-widgets run pack:local"
+    },
+    "devDependencies": {
+        "@typescript/typescript6": "^6.0.2"
     }
 }

@@ -46,9 +46,9 @@
     },
     "scripts": {
         "build": "vite build && tsc -p tsconfig.build.json",
-        "check": "pnpm run build",
+        "check": "pnpm --dir ../.. run check:antd-compat && pnpm run build",
         "pack:local": "pnpm pack --pack-destination output",
-        "prepack": "pnpm run build"
+        "prepack": "pnpm --dir ../.. run check:antd-compat && pnpm run build"
     },
     "publishConfig": {
         "access": "public"

@@ -44,4 +44,4 @@ npm publish --access public
 
 Copyright (C) 2026 go-tab contributors
 
-本仓库两包均以 **GPL-3.0-only** 发布（见 [LICENSE](LICENSE)）：自由使用、修改与再分发，但衍生作品须以相同许可证开源。若宿主需要闭源分发组合产物，请评估 GPL 传染性或联系维护者另议授权。
+本仓库两包采用 **GPL-3.0-only 或商业许可** 的双许可模式：社区使用、修改与再分发遵循 [GPL-3.0](LICENSE)；需要在闭源产品中分发组合产物，或不愿承担 GPL 义务的客户，可与版权持有人另行签订商业许可协议。公开 npm 包的 `license` 字段继续标注 `GPL-3.0-only`，商业许可通过独立协议授予。

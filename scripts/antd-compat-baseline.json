@@ -1,0 +1,25 @@
+{
+  "note": "data-kit antd 6 历史遗留项棘轮：只许减少、不许新增。收敛后删除对应条目，不要整份重写。",
+  "items": [
+    {
+      "rule": "static-message",
+      "file": "packages/data-kit/src/editor/SqlSourceEditor/ReferenceSidebar/copyReferenceText.ts",
+      "detail": "antd 静态 message 导入（本地名 antdMessage）"
+    },
+    {
+      "rule": "static-message",
+      "file": "packages/data-kit/src/editor/SqlSourceEditor/tabs/DataTab.tsx",
+      "detail": "antd 静态 message 导入（本地名 antdMessage）"
+    },
+    {
+      "rule": "static-message",
+      "file": "packages/data-kit/src/editor/SqlSourceEditor/tabs/DataTabParamReference.tsx",
+      "detail": "antd 静态 message 导入（本地名 antdMessage）"
+    },
+    {
+      "rule": "static-message",
+      "file": "packages/data-kit/src/editor/SqlVersionDrawer/SqlVersionView.tsx",
+      "detail": "antd 静态 message 导入（本地名 message）"
+    }
+  ]
+}

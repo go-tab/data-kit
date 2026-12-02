@@ -203,7 +203,7 @@ export const SqlSelect: React.FC<SqlSelectProps> = ({
                 filterOption={false}
                 onSearch={setSearchText}
                 notFoundContent={null}
-                suffixIcon={<SearchOutlined />}
+                suffix={<SearchOutlined />}
             />
         </div>
     );
