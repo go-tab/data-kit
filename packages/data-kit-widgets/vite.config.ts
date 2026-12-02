@@ -24,6 +24,7 @@ export default defineConfig({
             entry: {
                 index: resolve(__dirname, 'src/index.ts'),
                 controls: resolve(__dirname, 'src/controls.ts'),
+                indicator: resolve(__dirname, 'src/indicator.ts'),
                 table: resolve(__dirname, 'src/table.ts'),
                 style: resolve(__dirname, 'src/style.ts'),
             },

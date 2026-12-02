@@ -64,6 +64,22 @@
 |---|---|
 | `titleField` / `valueField` / `titleParamFields` / `titleParamSeparator` / `indicatorLayout` / `indicatorContentAlign` / `valueFontSize` / `unitFontSize` / `compareItemsField` / `compareItemsShape` / `compareItemsLayout` | 现行 |
 
+## 五之二、IndicatorDataSource 标准指标卡引擎（widgets 包 `src/indicator/`，0.1.14 起）
+
+消费点：`@go-tab/data-kit-widgets/indicator` 的 `IndicatorDataSource`（内部取数 kind=indicator，编辑壳/刷新壳/门控与 TableDataSource 同款）。与宿主 IndicatorCardV2 及其历史配置相互独立；模板见 `buildIndicatorCardConfigText`。
+
+| 键 | 语义 | 状态 |
+|---|---|---|
+| `rowFilter` | `{field, value}` 多行结果挑行（String 比较）；缺省 rows[0]；未命中显示空态不回退首行 | 现行 |
+| `title` / `titleField` / `valueField` / `unitField` / `yoyField` / `trendField` | 字段映射（缺省 indicator_* 系）；标题优先级 title > titleField 列 > 数据源名称 | 现行 |
+| `yoyLabel` | 同比文案（缺省「同比」）；yoy 数值渲染 ▲/▼ 百分比，占位值（如 99.99）如实展示 | 现行 |
+| `cardBgColor` / `labelColor` / `valueColor` / `unitColor` / `yoyUpColor` / `yoyDownColor` / `sparkColor` | 视觉键，引擎兜底浅色，深色板由 defaultMeta.config 给默认值；支持 CSS 颜色/var(--xxx)；valueColor 传 linear-gradient(...) 渲染渐变文字 | 现行 |
+| `labelFontSize` / `valueFontSize` / `unitFontSize` | 字号：数字按 px，也支持 CSS 字符串 | 现行 |
+| `sparkWidth` / `sparkHeight` | 迷你趋势线尺寸（缺省 74x26）；trendField 接受数组或 JSON 数组字符串，≥2 个有限数字才渲染（内联 SVG，解析失败不渲染） | 现行 |
+| `emptyText` | 空态文案（SQL 空行且无 fallbackRow / rowFilter 未命中） | 现行 |
+
+板级 props（非配置键）：`fallbackRow`（SQL 空行兜底，真实行优先）、`icon`（装饰图标）、`className` / `style`（板级容器装饰；显式 cardBgColor 配置优先于 style.background）。
+
 ## 六、质量板与区块壳（宿主消费）
 
 | 键 | 状态 |
@@ -81,3 +97,7 @@
 `TableDataSource` 两种模式：
 - **内部取数**（默认）：组件自己执行查询。
 - **外部行集**：传 `rows`（+ `loading` / `onRefresh`），组件不执行查询（hook `fetchEnabled:false`），只消费片段配置与编辑壳；行集由板内取数/加工。此模式启用坏配置守卫（配置列不属于本表 → 回退预设列），保存/刷新经 `onRefresh` 回调板级。
+
+`IndicatorDataSource`（0.1.14 起）只做内部取数模式（指标卡无外部行集需求，需要时再增量）。
+
+编辑器列发现（0.1.14 起，kind=table）：配置页「从查询结果补列」按钮把结果列键并入 columns（已有条目不动，保留注释）；生成模板（用户尚未编辑）在结果到达后自动并入，用户已编辑文本绝不自动覆盖。

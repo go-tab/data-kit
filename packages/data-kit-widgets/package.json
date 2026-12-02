@@ -1,6 +1,6 @@
 {
     "name": "@go-tab/data-kit-widgets",
-    "version": "0.1.13",
+    "version": "0.1.14",
     "license": "GPL-3.0-only",
     "description": "Reusable SQL data-source widgets built on @go-tab/data-kit",
     "type": "module",
@@ -23,6 +23,10 @@
             "types": "./dist/controls.d.ts",
             "import": "./dist/controls.js"
         },
+        "./indicator": {
+            "types": "./dist/indicator.d.ts",
+            "import": "./dist/indicator.js"
+        },
         "./table": {
             "types": "./dist/table.d.ts",
             "import": "./dist/table.js"
@@ -41,7 +45,7 @@
         "access": "public"
     },
     "dependencies": {
-        "@go-tab/data-kit": "^0.1.13"
+        "@go-tab/data-kit": "^0.1.14"
     },
     "peerDependencies": {
         "@ant-design/icons": "^6.3.4",

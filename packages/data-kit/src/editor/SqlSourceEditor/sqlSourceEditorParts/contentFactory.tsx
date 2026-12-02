@@ -124,6 +124,7 @@ export const renderSqlSourceEditorContent = ({
                 defaultConfigHint={editorConfig?.defaultConfigHint}
                 isUsingGeneratedDefault={editorState.isUsingGeneratedDefaultConfig}
                 onChange={editorState.setConfigText}
+                resultColumnKeys={editorState.columnOrder}
                 valueOrigin={editorConfig?.valueOrigin}
             />
         );

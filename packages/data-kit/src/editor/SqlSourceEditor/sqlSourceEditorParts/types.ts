@@ -25,6 +25,8 @@ export interface SqlSourceEditorContentState {
     compiling: boolean;
     configError: string | null;
     configText: string;
+    /** 最近一次查询结果的列键（与结果面板同源）；table 配置页「从查询结果补列」用 */
+    columnOrder: string[];
     description: string;
     eventError: string | null;
     eventText: string;

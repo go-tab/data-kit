@@ -1,11 +1,12 @@
-import { ExportOutlined, UpOutlined } from '@ant-design/icons';
-import { Alert, Popover, Tag } from 'antd';
+import { ExportOutlined, PlusOutlined, UpOutlined } from '@ant-design/icons';
+import { Alert, Button, Popover, Tag } from 'antd';
 import React, { useMemo } from 'react';
-import { useDataSourceExportVariableOwners } from '../../../adapters';
+import { useDataSourceAppMessage, useDataSourceExportVariableOwners } from '../../../adapters';
 import { parseSqlSourceConfigText, type SqlSourceKind } from '../../../core/sqlSource';
 import { SqlSourceThreePaneLayout } from '../ReferenceSidebar';
 import { ConfigReferenceWiki } from '../ReferenceSidebar/ConfigReferenceWiki';
 import { SqlCodeEditor } from '../monaco/SqlCodeEditor';
+import { discoverResultColumns } from '../state/columnDiscovery';
 
 interface ConfigTabProps {
     controlKind?: string;
@@ -21,6 +22,8 @@ interface ConfigTabProps {
     /** 宿主解析后的参数；builtin-ui 控件此处即实时 payload，用于展示导出变量当前值 */
     params?: Record<string, any>;
     readOnly?: boolean;
+    /** 最近一次查询结果的列键（columnOrder）；table 配置页据此提供「从查询结果补列」 */
+    resultColumnKeys?: string[];
     /** 值来源：builtin-ui 显示导出变量实时值；SQL 源显示「运行期产生」 */
     valueOrigin?: 'sql' | 'builtin-ui';
     value: string;
@@ -85,14 +88,49 @@ export const ConfigTab: React.FC<ConfigTabProps> = ({
     ownSourceId,
     params,
     readOnly = false,
+    resultColumnKeys,
     valueOrigin,
     value,
 }) => {
+    const message = useDataSourceAppMessage();
     const selectedCategory: SqlSourceKind = kind || 'indicator';
     const referenceBody = useMemo(
         () => <ConfigReferenceWiki kind={selectedCategory} onApplyTemplate={onChange} readOnly={readOnly} />,
         [onChange, readOnly, selectedCategory],
     );
+
+    // 列发现：table 且有查询结果时展示「从查询结果补列」。解析失败不展示数量，
+    // 点击时再解析并给出明确报错，绝不改动用户原文。
+    const columnDiscovery = useMemo(() => {
+        if (selectedCategory !== 'table' || !resultColumnKeys || resultColumnKeys.length === 0) {
+            return null;
+        }
+        try {
+            return discoverResultColumns(value, resultColumnKeys);
+        } catch {
+            return null;
+        }
+    }, [resultColumnKeys, selectedCategory, value]);
+    const showColumnDiscovery = selectedCategory === 'table' && (resultColumnKeys?.length ?? 0) > 0;
+    const handleDiscoverColumns = () => {
+        try {
+            const { missingKeys, nextText } = discoverResultColumns(value, resultColumnKeys || []);
+            if (missingKeys.length === 0) {
+                message.info(isZh ? '查询结果列均已在配置中' : 'All result columns are already configured');
+                return;
+            }
+            onChange(nextText);
+            message.success(
+                isZh ? `已补 ${missingKeys.length} 列：${missingKeys.join('、')}` : `Added ${missingKeys.length} column(s): ${missingKeys.join(', ')}`,
+            );
+        } catch (error: any) {
+            message.error(
+                isZh
+                    ? `配置 JSON 解析失败，请先修正后再补列：${error?.message || error}`
+                    : `Config JSON is invalid, fix it before adding columns: ${error?.message || error}`,
+            );
+        }
+    };
 
     // 导出契约面板 + 同名导出冲突检测共用同一份解析结果。
     // 运行时同名导出"先到先得"，后注册方的整组导出会被拒绝，属于配置错误，应在编辑期发现。
@@ -172,20 +210,50 @@ export const ConfigTab: React.FC<ConfigTabProps> = ({
                         style={{
                             height: '100%',
                             minHeight: 0,
+                            display: 'flex',
+                            flexDirection: 'column',
                             border: '1px solid #d9d9d9',
                             borderRadius: 5,
                             overflow: 'hidden',
                         }}
                     >
-                        <SqlCodeEditor
-                            active={true}
-                            sql={value}
-                            setSql={onChange}
-                            onSelectionChange={onSelectionChange}
-                            readOnly={readOnly}
-                            language="json"
-                            options={{ minimap: { enabled: false }, lineNumbers: 'on' }}
-                        />
+                        {/* 列发现工具栏：保留已有列条目，只把结果中缺失的键追加进 columns */}
+                        {showColumnDiscovery ? (
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 8,
+                                    padding: '6px 8px',
+                                    borderBottom: '1px solid #e2e8f0',
+                                    background: '#f8fafc',
+                                    flexShrink: 0,
+                                }}
+                            >
+                                <Button size="small" icon={<PlusOutlined />} disabled={readOnly} onClick={handleDiscoverColumns}>
+                                    {isZh ? '从查询结果补列' : 'Add result columns'}
+                                    {columnDiscovery && columnDiscovery.missingKeys.length > 0
+                                        ? `（${columnDiscovery.missingKeys.length}）`
+                                        : ''}
+                                </Button>
+                                <span style={{ fontSize: 12, color: '#64748b' }}>
+                                    {isZh
+                                        ? 'SQL 新增字段后运行一次，点这里把结果列并入 columns（已有条目不动）'
+                                        : 'Run the SQL once, then merge result columns into columns (existing entries untouched)'}
+                                </span>
+                            </div>
+                        ) : null}
+                        <div style={{ flex: 1, minHeight: 0 }}>
+                            <SqlCodeEditor
+                                active={true}
+                                sql={value}
+                                setSql={onChange}
+                                onSelectionChange={onSelectionChange}
+                                readOnly={readOnly}
+                                language="json"
+                                options={{ minimap: { enabled: false }, lineNumbers: 'on' }}
+                            />
+                        </div>
                     </div>
                 }
                 readOnly={readOnly}

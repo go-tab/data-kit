@@ -80,6 +80,23 @@ export interface SqlSourceConfigData {
     indicatorContentAlign?: 'top' | 'bottom';
     valueFontSize?: number | string;
     unitFontSize?: number | string;
+    /** 以下键归属 IndicatorDataSource 标准指标卡引擎（widgets 包 src/indicator），宿主 IndicatorCardV2 不消费 */
+    /** 多行结果按配置挑行：{field, value} 匹配首行；缺省取 rows[0]（兼容历史指标语义） */
+    rowFilter?: { field?: string; value?: string | number | boolean };
+    unitField?: string;
+    yoyField?: string;
+    trendField?: string;
+    yoyLabel?: string;
+    labelFontSize?: number | string;
+    cardBgColor?: string;
+    labelColor?: string;
+    valueColor?: string;
+    unitColor?: string;
+    yoyUpColor?: string;
+    yoyDownColor?: string;
+    sparkColor?: string;
+    sparkWidth?: number;
+    sparkHeight?: number;
     compareItemsField?: string;
     compareItemsShape?: {
         label?: string;

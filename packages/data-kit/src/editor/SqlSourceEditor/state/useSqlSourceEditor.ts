@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useDataSourceAppMessage, useDataSourceResolvedBoardParams } from '../../../adapters';
 import { extractSqlParamKeys, type SqlSourceDraft, type SqlSourceMeta } from '../../../core/sqlSource';
 import { useSqlExecution } from '../../../hooks/useSqlExecution';
+import { discoverResultColumns } from './columnDiscovery';
 import { buildEventText } from './metaDraft';
 import type { SqlEditorSqlViewMode } from '../sqlSourceEditorParts/types';
 import type { SqlSourceEditorConfig } from '../types';
@@ -252,6 +253,23 @@ export const useSqlSourceEditor = ({
             setDatasourceId(datasources[0].id);
         }
     }, [datasourceId, datasources, visible]);
+
+    // 列发现：生成模板（用户尚未编辑）在查询结果到达后自动并入结果列键（预设 ∪ 结果键）。
+    // 用裸 setConfigText 保持「生成模板」标记，后续运行出新列仍可继续并入；
+    // 用户已编辑的文本（isUsingGeneratedDefaultConfig=false）绝不自动覆盖。
+    useEffect(() => {
+        if (!visible || !isUsingGeneratedDefaultConfig || editorConfig?.kind !== 'table' || columnOrder.length === 0) {
+            return;
+        }
+        try {
+            const { missingKeys, nextText } = discoverResultColumns(configText, columnOrder);
+            if (missingKeys.length > 0) {
+                setConfigText(nextText);
+            }
+        } catch {
+            // 生成模板理论上恒合法；解析失败时保持原文，交给配置页报错
+        }
+    }, [columnOrder, configText, editorConfig?.kind, isUsingGeneratedDefaultConfig, visible]);
 
     // 保存成功后父层草稿会带回服务端归一化后的持久化字段。
     // 不能只依赖 revision：内容没变化时 revision 不变，但 cacheTimeMs 仍可能被归一化。
