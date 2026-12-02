@@ -1,14 +1,17 @@
 import { IndicatorSqlEditor } from './SqlEditor';
 import { Sparkline } from './Sparkline';
+import { indicatorEngineConfigDefaults, stripIndicatorConfigDefaults } from './configText';
 import type { IndicatorDataSourceProps, IndicatorRow } from './types';
 import {
     buildDefaultSqlSourceMeta,
     DatasourceEditorShell,
+    mergeSqlSourceMeta,
     runSqlSourceEvent,
     useDataSourceAdapters,
     useDataSourceBoardRuntimeMode,
     useSqlSourceRows,
     type SqlSourceConfigData,
+    type SqlSourceDraft,
 } from '@go-tab/data-kit';
 import { type MenuProps } from 'antd';
 import React from 'react';
@@ -103,6 +106,20 @@ export function IndicatorDataSource({
         }),
         [builtInMeta, defaultMeta],
     );
+    // 持久化层只见引擎通用默认 + 共享语义的参数键；卡片私有默认（rowFilter/视觉等）
+    // 运行时叠加。否则共享 binding 多卡场景下，saveDraft 会把本卡 defaultMeta
+    // 重新并入 payload.meta，污染兄弟卡（六卡全挑同一行的教训）。
+    const persistenceDefaultMeta = React.useMemo(() => {
+        const cardConfig = (resolvedDefaultMeta.config || {}) as Record<string, any>;
+        const sharedConfig: Record<string, any> = {};
+        if (cardConfig.paramDefaults !== undefined) {
+            sharedConfig.paramDefaults = cardConfig.paramDefaults;
+        }
+        if (cardConfig.paramAliases !== undefined) {
+            sharedConfig.paramAliases = cardConfig.paramAliases;
+        }
+        return { ...builtInMeta, config: { ...(builtInMeta.config || {}), ...sharedConfig } };
+    }, [builtInMeta, resolvedDefaultMeta]);
     const {
         rows,
         loading,
@@ -116,7 +133,7 @@ export function IndicatorDataSource({
     } = useSqlSourceRows<IndicatorRow>({
         binding,
         defaultSql,
-        defaultMeta: resolvedDefaultMeta,
+        defaultMeta: persistenceDefaultMeta,
         kind: 'indicator',
         params,
     });
@@ -156,6 +173,42 @@ export function IndicatorDataSource({
         setModalVisible(true);
     }, [reloadDatasources]);
 
+    // 编辑器草稿用「有效配置」（卡片默认 ∪ 持久化覆盖）生成模板，
+    // 保证深色板打开编辑器看到的不是浅色兜底（表格同款教训）。
+    const editorSourceDraft = React.useMemo(
+        () => ({
+            ...sourceDraft,
+            meta: mergeSqlSourceMeta(builtInMeta, resolvedDefaultMeta, sourceDraft.meta),
+        }),
+        [builtInMeta, resolvedDefaultMeta, sourceDraft],
+    );
+    const effectiveConfigDefaults = React.useMemo(
+        () => ({ ...indicatorEngineConfigDefaults, ...(resolvedDefaultMeta.config || {}) }),
+        [resolvedDefaultMeta],
+    );
+    // 保存守卫：剔除与有效默认值相同的键，只持久化用户真正改过的覆盖项。
+    // 不改动时保存 → config_text 落 '{}'，共享 binding 的兄弟卡不受影响；
+    // 在线改标题/颜色 → 差异键落库，刷新后持久生效（整组覆盖语义不变）。
+    const handleSaveSourceGuarded = React.useCallback(
+        async (draft: SqlSourceDraft) => {
+            const { config: nextConfig, changed } = stripIndicatorConfigDefaults(
+                (draft.meta?.config || {}) as Record<string, any>,
+                effectiveConfigDefaults as Record<string, unknown>,
+            );
+            // meta.config 即编辑器 configText 的解析结果（buildMetaFromEditor）；
+            // 有剔除时同步重序列化 configText，无剔除时保留原文（含注释）。
+            const nextConfigText = changed && draft.configText?.trim()
+                ? JSON.stringify(nextConfig, null, 2)
+                : draft.configText;
+            return handleSaveSource({
+                ...draft,
+                meta: { ...(draft.meta || {}), config: nextConfig },
+                configText: nextConfigText,
+            });
+        },
+        [effectiveConfigDefaults, handleSaveSource],
+    );
+
     const handleMenuClick: MenuProps['onClick'] = (event) => {
         if (event.key === 'refresh') {
             fetchRows(true);
@@ -163,7 +216,11 @@ export function IndicatorDataSource({
     };
     const extraMenuItems: MenuProps['items'] = [{ key: 'refresh', label: t('indicator.refresh_data') }];
 
-    const config: SqlSourceConfigData = sourceDraft.meta?.config || {};
+    // 运行时：卡片默认在前、持久化覆盖在后（在线编辑优先于代码默认）。
+    const config: SqlSourceConfigData = {
+        ...(resolvedDefaultMeta.config || {}),
+        ...(sourceDraft.meta?.config || {}),
+    } as SqlSourceConfigData;
     const row = selectIndicatorRow(rows, config, fallbackRow);
     const title = (typeof config.title === 'string' && config.title.trim())
         || readRowText(row, config.titleField || 'indicator_title')
@@ -283,10 +340,10 @@ export function IndicatorDataSource({
                 <IndicatorSqlEditor
                     visible={modalVisible}
                     onClose={() => setModalVisible(false)}
-                    onSave={handleSaveSource}
+                    onSave={handleSaveSourceGuarded}
                     datasources={datasources}
                     topicOptions={topicOptions}
-                    initialSourceDraft={sourceDraft}
+                    initialSourceDraft={editorSourceDraft}
                     params={params}
                 />
             ) : null}

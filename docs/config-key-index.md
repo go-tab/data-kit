@@ -80,6 +80,8 @@
 
 板级 props（非配置键）：`fallbackRow`（SQL 空行兜底，真实行优先）、`icon`（装饰图标）、`className` / `style`（板级容器装饰；显式 cardBgColor 配置优先于 style.background）。
 
+共享 binding 多卡保存语义（widgets 0.1.15 起）：多张卡共享同一 SQL 片段、各自用 defaultMeta.config 区分（如 rowFilter）时，卡片私有默认不进持久化层：运行时配置 = 卡片 defaultMeta ∪ 持久化覆盖（在线编辑优先）；编辑器模板按有效配置生成；保存时剔除与有效默认值（引擎默认 ∪ 卡片 defaultMeta）相同的键，只落用户真正改过的覆盖项（无覆盖时 config_text 落 '{}'）。paramDefaults/paramAliases 属共享语义，仍随片段持久化。
+
 ## 六、质量板与区块壳（宿主消费）
 
 | 键 | 状态 |
