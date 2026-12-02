@@ -1,0 +1,83 @@
+# SqlSource 配置键索引（config key index）
+
+> 目的：查一个键，立刻知道它归哪个引擎、谁消费、什么兼容状态。
+> 配置语义分三层：**共享最小语义（顶层）→ 引擎命名空间 → 历史遗留键（读取序兜底）**。
+> 类型真源：`packages/data-kit/src/core/sqlSource/types/config.ts`（SqlSourceConfigData）。
+> 统一读取序解析器：`packages/data-kit/src/core/sqlSource/helpers/configResolve.ts`。
+
+## 生效规则（先读这个）
+
+1. 持久化两处：`sql_snippets.meta`（结构化）与 `config_text`（编辑器原文）。运行时顶层浅合并，**config_text 最后生效**。
+2. 引擎私有键写命名空间（`antdTable.*` / `vtable.*` / `shell.*`），不要往顶层加新引擎键。
+3. 标 `@deprecated` 的顶层历史键**仍然生效**（读取序兜底），存量配置零迁移；新配置一律写命名空间。
+4. 列配置主键 `columns`；`children` 为历史别名，由 `resolveColumnChildren` 兜底。
+
+## 一、共享最小语义（顶层，跨引擎）
+
+| 键 | 消费点 | 状态 |
+|---|---|---|
+| `columns` | antd：`TableDataSource/runtime/columnConfig.ts`（applyTableColumnConfig）；VTable/RD 同语义 | 现行 |
+| `title` / `emptyText` | antd：`TableDataSource/TableContent.tsx`；图表/指标壳 | 现行 |
+| `rowKeyField` | antd：TableContent（行 key，重复值自动追加序号） | 现行 |
+| `tableWidth` / `minWidth` / `maxWidth` / `tableAlign` | antd：TableDataSource 外层包裹样式 | 现行 |
+| `autoWrapText` | antd：TableContent（列 ellipsis=false + 换行） | 现行 |
+| `instanceKey` | 宿主多实例区分（板级状态键） | 现行 |
+| `defaultValue` / `paramAliases` / `paramDefaults` | data-kit core：`resolveConfiguredParams`（取数参数结算） | 现行 |
+| `autoSelectFirstRow` / `defaultSelectedRow` | 选择器/表格首行选中（宿主消费） | 现行 |
+| `exportFields` / `sharedExportFields` / `exportConfig` / `exportCell*VariableName` | antd：TableContent + `rowExport.ts`（行导出/参数导出） | 现行 |
+| `rowStyleRules` / `rowStyleRulesOverride` | antd：`runtime/rowStyle.ts`（条件行样式） | 现行 |
+| `selectedRowStyle` / `selectedRowStyleOverride` | antd：行选中样式（宿主 CSS 配合） | 现行 |
+
+## 二、antd Table 引擎（TableDataSource）
+
+| 键 | 消费点 | 状态 |
+|---|---|---|
+| `antdTable.pagination`（pageSize/defaultPageSize/pageSizeOptions/size/hideOnSinglePage/showSizeChanger…） | TableContent `resolvedPagination`。**分页走此通道，组件 pagination prop 优先会挡在线覆盖** | 现行 |
+| `antdTable.tableLayout` / `tableSize` / `emptyText` | TableContent | 现行 |
+| `excel.enabled` 等 | TableContent（Excel 导出入口，分享禁导出时隐藏） | 现行 |
+| `fullscreen.enabled` 等 | TableContent（放大查看） | 现行 |
+| `tableFontSize` / `tableFontColor` / `tableHeader*` / `tableBodyBgColor` / `tableHoverBgColor` / `cardHeaderBgColor` | antd 通道字体/着色（TableContent / rowStyle） | 现行 |
+| `scrollY` | 表格纵向滚动 | 现行 |
+| `tabsVariant` / `tabsCardStyle` | 宿主多页签表壳（go-table1 TableTabsDataSource） | 现行 |
+| `tableDefaultRowHeight` / `tableDefaultHeaderRowHeight` | **仅 VTable 消费，antd 通道不读** | VTable-only |
+
+## 三、VTable 引擎（VTableDataSource，退役中，不新增使用）
+
+| 键 | 消费点 | 状态 |
+|---|---|---|
+| `vtable.widthMode` / `heightMode` / `frozenColCount` / `frozenRowCount` / `rightFrozenColCount` / `bottomFrozenRowCount` / `customMerges` / `pagination.*` / `emptyText` | VTableDataSource | 现行（引擎退役中） |
+| 顶层 `widthMode` / `heightMode` / `frozen*` | `resolveVTableLayoutConfig`：vtable.* 优先、顶层兜底。**antd 通道仅消费 widthMode==='adaptive' → tableLayout:'auto'** | @deprecated 兜底 |
+
+## 四、图表引擎（配置驱动图表，宿主 EchartsPhoto 等消费）
+
+| 键 | 说明 | 状态 |
+|---|---|---|
+| `chartType` / `chartOrientation` / `xField` / `nameField` / `groupByField` / `aggregateField` / `aggregateMethod` / `limit` / `seriesName` / `sortField` / `sortOrder` | 数据形状与聚合 | 现行 |
+| `series` / `seriesOption` / `allowSeriesTypeOverride` / `preserveNullValues` / `grid` / `xAxis` / `yAxis` / `legend` / `tooltip` / `textStyle` / `dataZoom` / `applyConfigAfterBuildOption` | ECharts option 透传 | 现行 |
+| `chartHeight` / `chartWidth` / `showChartTitle` / `highlight` / `selector` | 图表壳 | 现行 |
+| `shell.showExpandButton` / `expandTitle` / `expandedChartHeight` / `downloadImage` / `imageFileName` / `headerPosition` / `headerWidth` / `legendPlacement` | 呈现壳命名空间，`resolveChartShellConfig` 读取序 shell.* → fullscreen.* → 顶层历史键 | 现行 |
+| 顶层 `showExpandButton` / `expandTitle` / `expandedChartHeight` / `downloadImage` / `enableImageDownload` / `imageFileName` / `chartHeaderPosition` / `chartHeaderWidth` / `legendPlacement` | 同上兜底；downloadImage 与 enableImageDownload 同义 | @deprecated 兜底 |
+
+## 五、指标引擎（宿主指标卡消费）
+
+| 键 | 状态 |
+|---|---|
+| `titleField` / `valueField` / `titleParamFields` / `titleParamSeparator` / `indicatorLayout` / `indicatorContentAlign` / `valueFontSize` / `unitFontSize` / `compareItemsField` / `compareItemsShape` / `compareItemsLayout` | 现行 |
+
+## 六、质量板与区块壳（宿主消费）
+
+| 键 | 状态 |
+|---|---|
+| `baselineField` / `compareField` / `riskField` / `directionField` | 现行（质量检核语义） |
+| `sectionHeight` / `sectionTitleFontSize` / `sectionTitleColor` / `sectionIconColor` | 现行（区块壳） |
+
+## 列配置（columns[]）子键
+
+`key` / `dataIndex` / `title` / `width` / `align` / `visible` / `ellipsis` / `headerAlign` / `headerWrap` / `sorter` / `defaultSortOrder` / `sortDirections` / `showSorterTooltip` / `filters` / `filterMode` / `filterSearch` / `filterMultiple` / `defaultFilteredValue` / `filteredValue` / `filterResetToDefaultFilteredValue` / `mergeCell` / `cellType` / 格式键（formatter/fieldFormat/prefix/suffix/emptyText）/ `style` / `cellStyleRules`。
+消费点：`TableDataSource/runtime/`（columnConfig / sorter / filter / cellStyle / mergeCell / displayValue）；列显示管线唯一实现在 data-kit `helpers/columnDisplay.ts`。
+
+## 组件模式说明（0.1.13 起）
+
+`TableDataSource` 两种模式：
+- **内部取数**（默认）：组件自己执行查询。
+- **外部行集**：传 `rows`（+ `loading` / `onRefresh`），组件不执行查询（hook `fetchEnabled:false`），只消费片段配置与编辑壳；行集由板内取数/加工。此模式启用坏配置守卫（配置列不属于本表 → 回退预设列），保存/刷新经 `onRefresh` 回调板级。

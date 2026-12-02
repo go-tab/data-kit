@@ -1,6 +1,6 @@
 import { TableSqlEditor } from './SqlEditor';
 import { TableContent } from './TableContent';
-import { buildTableColumnMeta } from './runtime';
+import { buildTableColumnMeta, isForeignColumnConfig } from './runtime';
 import type { TableDataSourceProps } from './types';
 import {
     buildDefaultSqlSourceMeta,
@@ -9,6 +9,7 @@ import {
     useDataSourceAdapters,
     useDataSourceBoardRuntimeMode,
     useSqlSourceRows,
+    type SqlSourceDraft,
 } from '@go-tab/data-kit';
 import { type MenuProps } from 'antd';
 import React from 'react';
@@ -25,12 +26,17 @@ export function TableDataSource<Row extends Record<string, unknown>>({
     params,
     scroll,
     selectedRowMatch,
+    rows: externalRows,
+    loading: externalLoading,
+    onRefresh,
 }: TableDataSourceProps<Row>) {
     const { t, i18n } = useTranslation();
     const adapters = useDataSourceAdapters();
     const { editingEnabled } = useDataSourceBoardRuntimeMode();
     const [modalVisible, setModalVisible] = React.useState(false);
     const isZh = i18n.resolvedLanguage?.startsWith('zh') ?? true;
+    // 外部行集模式：板内取数/加工行集，组件只消费配置与编辑壳，不执行查询
+    const externalMode = externalRows !== undefined;
     const builtInMeta = React.useMemo(() => buildDefaultSqlSourceMeta('table', buildTableColumnMeta(columns)), [columns]);
     const resolvedDefaultMeta = React.useMemo(
         () => ({
@@ -44,9 +50,9 @@ export function TableDataSource<Row extends Record<string, unknown>>({
         [builtInMeta, defaultMeta],
     );
     const {
-        rows,
-        loading,
-        loadError,
+        rows: hookRows,
+        loading: hookLoading,
+        loadError: hookLoadError,
         datasourceId,
         datasources,
         topicOptions,
@@ -60,7 +66,26 @@ export function TableDataSource<Row extends Record<string, unknown>>({
         defaultMeta: resolvedDefaultMeta,
         kind: 'table',
         params,
+        fetchEnabled: !externalMode,
     });
+    const rows = externalMode ? externalRows : hookRows;
+    const loading = externalMode ? (externalLoading ?? false) : hookLoading;
+    // 外部行集模式的错误呈现归板级（与改造前行为一致），组件不叠加 hook 侧错误
+    const loadError = externalMode ? null : hookLoadError;
+    // 坏配置守卫仅外部行集模式启用：配置列不属于本表时回退预设列；
+    // 编辑器仍展示真实持久化配置，便于管理员修正
+    const contentSourceDraft = React.useMemo(() => {
+        if (!externalMode || !isForeignColumnConfig(columns, sourceDraft.meta?.config?.columns, rows[0])) {
+            return sourceDraft;
+        }
+        return {
+            ...sourceDraft,
+            meta: {
+                ...sourceDraft.meta,
+                config: { ...sourceDraft.meta?.config, columns: undefined },
+            },
+        };
+    }, [columns, externalMode, rows, sourceDraft]);
     const tableConfig = sourceDraft.meta?.config || {};
     const tableWrapperStyle = React.useMemo<React.CSSProperties>(
         () => ({
@@ -114,10 +139,26 @@ export function TableDataSource<Row extends Record<string, unknown>>({
 
     const handleMenuClick: MenuProps['onClick'] = (event) => {
         if (event.key === 'refresh') {
-            fetchRows(true);
+            if (externalMode) {
+                onRefresh?.();
+            } else {
+                fetchRows(true);
+            }
         }
     };
     const extraMenuItems: MenuProps['items'] = [{ key: 'refresh', label: t('indicator.refresh_data') }];
+
+    // 外部行集模式：保存成功后由板级重取数（组件内查询已禁用，invalidate 不会出数）
+    const handleSave = React.useCallback(
+        async (newDraft: SqlSourceDraft) => {
+            const success = await handleSaveSource(newDraft);
+            if (success && externalMode) {
+                onRefresh?.();
+            }
+            return success;
+        },
+        [externalMode, handleSaveSource, onRefresh],
+    );
 
     const tableNode = (
         <div style={tableWrapperStyle}>
@@ -133,7 +174,7 @@ export function TableDataSource<Row extends Record<string, unknown>>({
                 rows={rows}
                 scroll={scroll}
                 selectedRowMatch={selectedRowMatch}
-                sourceDraft={sourceDraft}
+                sourceDraft={contentSourceDraft}
                 tableKey={binding.apiRoute}
                 adapters={adapters}
             />
@@ -158,7 +199,7 @@ export function TableDataSource<Row extends Record<string, unknown>>({
                 <TableSqlEditor
                     visible={modalVisible}
                     onClose={() => setModalVisible(false)}
-                    onSave={handleSaveSource}
+                    onSave={handleSave}
                     datasources={datasources}
                     topicOptions={topicOptions}
                     initialSourceDraft={sourceDraft}

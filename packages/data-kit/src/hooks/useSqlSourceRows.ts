@@ -23,6 +23,12 @@ interface UseSqlSourceRowsOptions<Row extends Record<string, any>> {
     preserveManagedParamKeys?: string[];
     normalizeRows?: (value: unknown) => Row[];
     resolveManagedParamKeys?: (draft: SqlSourceDraft) => string[];
+    /**
+     * 是否执行查询（默认 true）。false = 只加载片段草稿与配置、不取数，
+     * 供「外部行集」消费方（板内自行取数/加工行集，组件只消费配置与编辑壳）使用；
+     * 此时不登记全页刷新队列与新鲜度上报，避免覆盖同路由板级取数 hook 的登记。
+     */
+    fetchEnabled?: boolean;
 }
 
 const defaultNormalizeRows = <Row extends Record<string, any>>(value: unknown): Row[] =>
@@ -216,6 +222,7 @@ export const useSqlSourceRows = <Row extends Record<string, any>>({
     preserveManagedParamKeys = [],
     normalizeRows = defaultNormalizeRows,
     resolveManagedParamKeys,
+    fetchEnabled = true,
 }: UseSqlSourceRowsOptions<Row>) => {
     const { t } = useTranslation();
     const queryClient = useQueryClient();
@@ -352,6 +359,7 @@ export const useSqlSourceRows = <Row extends Record<string, any>>({
             return normalizeRows(result);
         },
         enabled:
+            fetchEnabled &&
             (useRouteBoundQuery ? Boolean(normalizedApiRoute) : !!datasourceId) &&
             !isInitializing &&
             // 注意不加 `!hasMissingTemplateParams`：前端不知道数据源默认值，不能替服务端下结论
@@ -404,6 +412,9 @@ export const useSqlSourceRows = <Row extends Record<string, any>>({
 
     const fetchRows = useCallback(
         async (force = false) => {
+            if (!fetchEnabled) {
+                return;
+            }
             if (!force) {
                 await refetch({
                     cancelRefetch: true,
@@ -425,7 +436,7 @@ export const useSqlSourceRows = <Row extends Record<string, any>>({
             }
             setForceFetchTick((value) => value + 1);
         },
-        [editingEnabled, refetch, reloadReferenceData],
+        [editingEnabled, fetchEnabled, refetch, reloadReferenceData],
     );
 
     useEffect(() => {
@@ -458,10 +469,12 @@ export const useSqlSourceRows = <Row extends Record<string, any>>({
     // 页面作用域：多标签保活时刷新只命中本面板；无作用域（独立嵌入壳）退化为全局登记
     const pageScope = useDataSourcePageScope();
     useEffect(() => {
+        if (!fetchEnabled) {
+            return;
+        }
         const registrationId = registerPageRefreshTarget(() => pageRefreshTargetRef.current, pageScope);
         return () => unregisterPageRefreshTarget(registrationId);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [fetchEnabled, pageScope]);
 
     // 新鲜度上报：供顶栏刷新状态/编辑器新鲜度块/发布面时间戳只读消费。
     // 同一 apiRoute 多实例合并为一条（最新胜出）；无页面作用域不登记。
@@ -469,7 +482,7 @@ export const useSqlSourceRows = <Row extends Record<string, any>>({
     const sourceStatusLabel = draft.name || binding?.name || normalizedApiRoute || kind;
     const sourceErrorMessage = queryError ? formatSourceError(queryError) : undefined;
     useEffect(() => {
-        if (!pageScope) {
+        if (!pageScope || !fetchEnabled) {
             return;
         }
         reportBoardSourceStatus(pageScope, sourceStatusId, {
@@ -480,14 +493,13 @@ export const useSqlSourceRows = <Row extends Record<string, any>>({
             cacheTimeMs: resolvedCacheTime,
             routeBound: useRouteBoundQuery,
         });
-    }, [pageScope, sourceStatusId, sourceStatusLabel, dataUpdatedAt, sourceErrorMessage, isFetching, resolvedCacheTime, useRouteBoundQuery]);
+    }, [fetchEnabled, pageScope, sourceStatusId, sourceStatusLabel, dataUpdatedAt, sourceErrorMessage, isFetching, resolvedCacheTime, useRouteBoundQuery]);
     useEffect(() => {
-        if (!pageScope) {
+        if (!pageScope || !fetchEnabled) {
             return;
         }
         return () => removeBoardSourceStatus(pageScope, sourceStatusId);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [pageScope, sourceStatusId]);
+    }, [fetchEnabled, pageScope, sourceStatusId]);
 
     return {
         rows,

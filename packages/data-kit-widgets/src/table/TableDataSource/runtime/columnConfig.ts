@@ -54,6 +54,27 @@ export const buildTableColumnMeta = (columns: ColumnsType<any>): SqlSourceColumn
         })
         .filter((column) => column !== null) as SqlSourceColumnConfig[];
 
+/**
+ * 坏配置守卫（外部行集模式专用，判据与主仓 RdDataTable.resolveColumns 对齐）：
+ * 配置里的可见列既不是预设列、也不在真实数据行键里 → 这份配置不属于这张表
+ * （典型来源：编辑器通用模板残留的 id/name 默认列），按「没配」处理回退预设列，
+ * 避免整张表被接管成无关空表。内部取数模式不启用，历史行为零影响。
+ */
+export const isForeignColumnConfig = (
+    columns: ColumnsType<any>,
+    configColumns: SqlSourceColumnConfig[] | undefined,
+    sampleRow: Record<string, unknown> | undefined,
+): boolean => {
+    if (!configColumns?.length) return false;
+    const presetKeys = new Set(columns.map((column) => getColumnKey(column)).filter(Boolean));
+    return !configColumns.some((config) => {
+        if (config.visible === false) return false;
+        const key = String(config.key ?? config.dataIndex ?? '').trim();
+        if (!key) return false;
+        return presetKeys.has(key) || (sampleRow != null && key in sampleRow);
+    });
+};
+
 export const applyTableColumnConfig = (
     columns: ColumnsType<any>,
     configColumns?: SqlSourceColumnConfig[],
