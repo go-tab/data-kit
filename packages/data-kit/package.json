@@ -1,8 +1,13 @@
 {
     "name": "@go-tab/data-kit",
-    "version": "0.1.14",
+    "version": "0.1.15",
     "license": "GPL-3.0-only",
-    "description": "Standalone DataSource package extracted from @go-table/admin",
+    "description": "SQL data-source core for React hosts: adapter contract, SQL editor, query hooks and selector primitives.",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/go-tab/data-kit.git",
+        "directory": "packages/data-kit"
+    },
     "type": "module",
     "sideEffects": [
         "**/*.css"

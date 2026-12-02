@@ -5,6 +5,7 @@
     "description": "Monorepo for the @go-tab data-kit package family: SQL data-source adapters, editor, hooks and reusable widgets.",
     "packageManager": "pnpm@12.23.0",
     "scripts": {
+        "demo": "pnpm run build && pnpm --filter data-kit-demo dev",
         "build": "pnpm run build:data-kit && pnpm run build:data-kit-widgets",
         "build:data-kit": "pnpm --filter @go-tab/data-kit build",
         "build:data-kit-widgets": "pnpm --filter @go-tab/data-kit-widgets build",

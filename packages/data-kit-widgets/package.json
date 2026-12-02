@@ -2,7 +2,12 @@
     "name": "@go-tab/data-kit-widgets",
     "version": "0.1.15",
     "license": "GPL-3.0-only",
-    "description": "Reusable SQL data-source widgets built on @go-tab/data-kit",
+    "description": "SQL-driven React widgets: tables, indicator cards and selectors built on @go-tab/data-kit.",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/go-tab/data-kit.git",
+        "directory": "packages/data-kit-widgets"
+    },
     "type": "module",
     "sideEffects": [
         "**/*.css"

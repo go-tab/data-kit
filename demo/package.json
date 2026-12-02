@@ -1,0 +1,31 @@
+{
+    "name": "data-kit-demo",
+    "private": true,
+    "version": "0.0.0",
+    "description": "Local demo playground for @go-tab/data-kit and @go-tab/data-kit-widgets (mock adapters, no backend).",
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "preview": "vite preview"
+    },
+    "dependencies": {
+        "@ant-design/icons": "^6.3.4",
+        "@go-tab/data-kit": "^0.1.14",
+        "@go-tab/data-kit-widgets": "^0.1.14",
+        "@monaco-editor/react": "^4.7.0",
+        "@tanstack/react-query": "^5.104.5",
+        "antd": "^6.6.7",
+        "i18next": "^27.2.10",
+        "monaco-editor": "^0.58.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "react-i18next": "^18.0.3"
+    },
+    "devDependencies": {
+        "@types/react": "^19.3.3",
+        "@types/react-dom": "^19.3.3",
+        "typescript": "~7.0.2",
+        "vite": "^8.4.0"
+    }
+}

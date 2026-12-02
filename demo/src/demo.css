@@ -1,0 +1,43 @@
+body {
+    margin: 0;
+    background: #f5f6f8;
+}
+
+.demo-page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 28px 24px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.demo-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+}
+
+.demo-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.demo-section-title {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.demo-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.demo-footer {
+    padding-top: 8px;
+    border-top: 1px solid #e5e7eb;
+}
