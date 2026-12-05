@@ -4,7 +4,7 @@ import { useDataSourceBoardRuntimeMode } from '../../adapters';
 import type { SqlSourceEditorProps } from './types';
 
 const SqlSourceEditorLazy = React.lazy(async () => {
-    const module = await import('./');
+    const module = await import('.');
     return {
         default: module.SqlSourceEditor,
     };
